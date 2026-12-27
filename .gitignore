@@ -1,0 +1,7 @@
+.DS_Store
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+mbai_payload.json
+MBAI_2026_*.png

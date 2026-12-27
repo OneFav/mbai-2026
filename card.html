@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MBAI 2026 · 8-bit 像素风碳基物种卡</title>
+  <style>
+    :root {
+      --bg: #0b0e1c;
+      --panel: #141933;
+      --border: #38bdf8;
+      --accent: #facc15;
+      --pink: #f472b6;
+      --green: #4ade80;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(56,189,248,0.14), transparent 36%),
+        radial-gradient(circle at 80% 90%, rgba(244,114,182,0.12), transparent 40%),
+        repeating-linear-gradient(0deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 2px, transparent 2px, transparent 4px),
+        var(--bg);
+      color: var(--text);
+      font-family: "SF Mono", "JetBrains Mono", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 14px 48px;
+    }
+    .topbar {
+      width: 100%;
+      max-width: 540px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .brand {
+      font-weight: 900;
+      letter-spacing: 2px;
+      font-size: 16px;
+      color: var(--accent);
+      text-shadow: 2px 2px 0 #000;
+      text-decoration: none;
+    }
+    .nav-links {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .px-btn {
+      appearance: none;
+      border: 3px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 8px 13px;
+      cursor: pointer;
+      box-shadow: 4px 4px 0 #000;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 0;
+    }
+    .px-btn:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 #000; }
+    .px-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000; }
+    .px-btn.primary {
+      background: #facc15;
+      border-color: #fef08a;
+      color: #090d1a;
+    }
+    .px-btn.green {
+      background: #22c55e;
+      border-color: #86efac;
+      color: #052e16;
+    }
+    .px-btn.pink {
+      background: #ec4899;
+      border-color: #fbcfe8;
+      color: #ffffff;
+    }
+    .px-btn.small {
+      font-size: 12px;
+      padding: 6px 10px;
+    }
+
+    .stage {
+      width: 100%;
+      max-width: 460px;
+      perspective: 1400px;
+      margin: 4px 0 18px;
+    }
+    .flipper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      transform-style: preserve-3d;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .flipper.is-back {
+      transform: rotateY(180deg);
+    }
+    .face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      box-shadow: 0 18px 46px rgba(0,0,0,0.65), 8px 8px 0 rgba(0,0,0,0.55);
+    }
+    .face.back {
+      transform: rotateY(180deg);
+    }
+    canvas.card-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      background: #0b0e1c;
+    }
+
+    .actions {
+      width: 100%;
+      max-width: 460px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .actions .full { grid-column: 1 / -1; }
+
+    .upload-tip {
+      width: 100%;
+      max-width: 460px;
+      border: 3px solid #334155;
+      background: rgba(15, 23, 42, 0.85);
+      padding: 12px 14px;
+      font-size: 12px;
+      line-height: 1.65;
+      color: #cbd5e1;
+      box-shadow: 4px 4px 0 #000;
+      margin-bottom: 14px;
+    }
+    .upload-tip strong { color: var(--accent); }
+
+    .demo-bar {
+      width: 100%;
+      max-width: 460px;
+      border: 3px solid #334155;
+      background: #10152a;
+      padding: 12px;
+      box-shadow: 4px 4px 0 #000;
+    }
+    .demo-bar label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+    .demo-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    select.px-select {
+      flex: 1;
+      min-width: 180px;
+      border: 3px solid var(--border);
+      background: #0b0e1c;
+      color: var(--text);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 8px 10px;
+      border-radius: 0;
+    }
+
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-mask.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      border: 4px solid var(--border);
+      background: #0f1429;
+      padding: 16px;
+      box-shadow: 8px 8px 0 #000;
+    }
+    .modal h3 {
+      margin: 0 0 8px;
+      font-size: 15px;
+      color: var(--accent);
+    }
+    .modal p {
+      margin: 0 0 10px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    textarea.px-textarea {
+      width: 100%;
+      min-height: 190px;
+      border: 3px solid #475569;
+      background: #070a14;
+      color: #e2e8f0;
+      font-family: "SF Mono", Menlo, Consolas, monospace;
+      font-size: 12px;
+      padding: 10px;
+      resize: vertical;
+      border-radius: 0;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #22c55e;
+      color: #052e16;
+      border: 3px solid #bbf7d0;
+      padding: 8px 16px;
+      font-weight: 900;
+      font-size: 13px;
+      box-shadow: 4px 4px 0 #000;
+      display: none;
+      z-index: 80;
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <a class="brand" href="index.html">◀ MBAI · 2026</a>
+    <div class="nav-links">
+      <button class="px-btn small" id="btnPasteJson">📋 粘贴 JSON</button>
+      <a class="px-btn small" href="index.html">🏠 活动首页</a>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="flipper" id="flipper">
+      <div class="face front">
+        <canvas id="frontCanvas" class="card-canvas" width="900" height="1200"></canvas>
+      </div>
+      <div class="face back">
+        <canvas id="backCanvas" class="card-canvas" width="900" height="1200"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="px-btn primary full" id="btnDownloadFront">💾 导出卡面 PNG（上传钉钉问卷）</button>
+    <button class="px-btn" id="btnFlip">🔄 翻转看卡背</button>
+    <button class="px-btn" id="btnDownloadBack">📥 导出卡背 PNG</button>
+    <a class="px-btn green full" id="btnDingtalk" href="#" target="_blank" style="display:none;">📤 前往企业钉钉问卷上传卡面</a>
+  </div>
+
+  <div class="upload-tip">
+    <strong>📌 钉钉活动上传指引：</strong>点击上方「导出卡面 PNG」保存高清竖版像素卡（<code>900×1200</code>），直接上传至企业钉钉问卷的图片题即可参与活动！
+  </div>
+
+  <div class="demo-bar">
+    <label for="speciesSelect">🎲 快速预览全套 20 张 MBAI 物种卡（调试 / 主办方预览）：</label>
+    <div class="demo-row">
+      <select id="speciesSelect" class="px-select"></select>
+      <button class="px-btn small pink" id="btnToggleStamp">🏷️ 试盖 ATM-er</button>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="jsonModal">
+    <div class="modal">
+      <h3>📋 粘贴 AI 输出的 MBAI JSON</h3>
+      <p>如果 AI 输出了一段 JSON 代码块，直接完整粘贴到下方即可秒出专属像素卡面 PNG：</p>
+      <textarea id="jsonInput" class="px-textarea" placeholder='{"nickname":"碳基打工人","speciesId":"KING",...}'></textarea>
+      <div class="modal-actions">
+        <button class="px-btn small" id="btnCloseModal">取消</button>
+        <button class="px-btn small primary" id="btnApplyJson">⚡ 生成像素卡</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">已保存 PNG 卡面！</div>
+
+  <script src="data/species.js"></script>
+  <script>
+    (function () {
+      const CJK_FONT = '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif';
+      const MONO_FONT = '"SF Mono", "JetBrains Mono", Menlo, Consolas, "Courier New", monospace';
+
+      let DATA = window.__MBAI_INLINE_DATA__ || window.MBAI_DATA || null;
+      let currentPayload = null;
+      let isBack = false;
+      let frameCache = {};
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(el._t);
+        el._t = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      function decodeBase64UrlUtf8(b64u) {
+        let b64 = b64u.replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new TextDecoder('utf-8').decode(bytes);
+      }
+
+      function encodeBase64UrlUtf8(str) {
+        const bytes = new TextEncoder().encode(str);
+        let bin = '';
+        bytes.forEach(b => (bin += String.fromCharCode(b)));
+        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+
+      function findSpecies(id) {
+        if (!DATA || !DATA.species) return null;
+        if (!id) return DATA.species[0];
+        const norm = String(id).trim().toLowerCase();
+        return (
+          DATA.species.find(s => s.id.toLowerCase() === norm) ||
+          DATA.species.find(s => s.name === id) ||
+          DATA.species.find(s => s.id.toLowerCase().includes(norm)) ||
+          DATA.species[0]
+        );
+      }
+
+      function makeDemoPayload(speciesId, withStamp) {
+        const sp = findSpecies(speciesId);
+        return {
+          nickname: '碳基观测样本',
+          speciesId: sp.id,
+          stats: { ...sp.defaultStats },
+          survivalNote: sp.defaultSurvivalNote,
+          verdict: sp.verdict,
+          evidence: [
+            `2026 高频表现完全命中「${sp.name}」图鉴特征`,
+            '面对 AI 追问时的自首供词与历史日志严丝合缝',
+            '硅基观测员已将该样本录入年度精选档案'
+          ],
+          stamps: withStamp ? ['ATM-er'] : [],
+          lateNight: sp.id === 'npy' ? '03:17' : '未记录',
+          catchphrase: sp.id === 'Human 0.5B' ? '太长不看，给三点' : (sp.id === 'OJBK' ? '修' : '再帮我改一版'),
+          yearKeyword: sp.name + '大师'
+        };
+      }
+
+      function parseInitialPayload() {
+        if (window.__MBAI_PAYLOAD__) return window.__MBAI_PAYLOAD__;
+
+        // 1. Check URL Hash #d=<base64url> or #json=<uri>
+        const hash = window.location.hash || '';
+        const dMatch = hash.match(/d=([^&]+)/);
+        if (dMatch) {
+          try {
+            return JSON.parse(decodeBase64UrlUtf8(decodeURIComponent(dMatch[1])));
+          } catch (e) {
+            console.warn('Hash base64 parse failed:', e);
+          }
+        }
+        const jMatch = hash.match(/json=([^&]+)/);
+        if (jMatch) {
+          try {
+            return JSON.parse(decodeURIComponent(jMatch[1]));
+          } catch (e) {
+            console.warn('Hash json parse failed:', e);
+          }
+        }
+
+        // 2. Check Query ?data=... or ?demo=KING or ?id=KING
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('data')) {
+          try {
+            return JSON.parse(decodeBase64UrlUtf8(params.get('data')));
+          } catch (e) {
+            try { return JSON.parse(params.get('data')); } catch (_) {}
+          }
+        }
+        const demoId = params.get('demo') || params.get('id') || 'KING';
+        const stamp = params.get('stamp') === '1';
+        return makeDemoPayload(demoId, stamp);
+      }
+
+      function loadOptionalFrame(framePath) {
+        if (!framePath) return Promise.resolve(null);
+        if (framePath in frameCache) return Promise.resolve(frameCache[framePath]);
+        return new Promise(resolve => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => { frameCache[framePath] = img; resolve(img); };
+          img.onerror = () => { frameCache[framePath] = null; resolve(null); };
+          img.src = framePath;
+        });
+      }
+
+      // Draw crisp stepped 8-bit pixel rectangle (notched corners)
+      function drawPixelBox(ctx, x, y, w, h, fill, border, innerHighlight, notch = 6, bw = 4) {
+        ctx.fillStyle = fill;
+        ctx.fillRect(x + notch, y, w - notch * 2, h);
+        ctx.fillRect(x, y + notch, w, h - notch * 2);
+
+        if (border) {
+          ctx.fillStyle = border;
+          // Top & bottom
+          ctx.fillRect(x + notch, y, w - notch * 2, bw);
+          ctx.fillRect(x + notch, y + h - bw, w - notch * 2, bw);
+          // Left & right
+          ctx.fillRect(x, y + notch, bw, h - notch * 2);
+          ctx.fillRect(x + w - bw, y + notch, bw, h - notch * 2);
+          // Corner notch connectors
+          if (notch > 0) {
+            ctx.fillRect(x + bw, y + bw, notch - bw + 2, bw);
+            ctx.fillRect(x + w - notch - 2, y + bw, notch - bw + 2, bw);
+            ctx.fillRect(x + bw, y + h - bw * 2, notch - bw + 2, bw);
+            ctx.fillRect(x + w - notch - 2, y + h - bw * 2, notch - bw + 2, bw);
+          }
+        }
+
+        if (innerHighlight) {
+          ctx.fillStyle = innerHighlight;
+          ctx.fillRect(x + notch + bw, y + bw, w - (notch + bw) * 2, 3);
+        }
+      }
+
+      function drawRainbowBorder(ctx, x, y, w, h, bw = 8) {
+        const colors = ['#38BDF8', '#A855F7', '#F472B6', '#FACC15', '#34D399'];
+        const seg = 36;
+        let idx = 0;
+        for (let px = x + 12; px < x + w - 12; px += seg) {
+          ctx.fillStyle = colors[idx++ % colors.length];
+          ctx.fillRect(px, y, Math.min(seg, x + w - 12 - px), bw);
+          ctx.fillRect(px, y + h - bw, Math.min(seg, x + w - 12 - px), bw);
+        }
+        for (let py = y + 12; py < y + h - 12; py += seg) {
+          ctx.fillStyle = colors[idx++ % colors.length];
+          ctx.fillRect(x, py, bw, Math.min(seg, y + h - 12 - py));
+          ctx.fillRect(x + w - bw, py, bw, Math.min(seg, y + h - 12 - py));
+        }
+        // Corner gold pixels
+        ctx.fillStyle = '#FEF08A';
+        ctx.fillRect(x + 6, y + 6, 10, 10);
+        ctx.fillRect(x + w - 16, y + 6, 10, 10);
+        ctx.fillRect(x + 6, y + h - 16, 10, 10);
+        ctx.fillRect(x + w - 16, y + h - 16, 10, 10);
+      }
+
+      function drawPixelSprite(ctx, sprite, x, y, scale) {
+        if (!sprite || !sprite.grid) return;
+        const { palette, grid } = sprite;
+        // Shadow pass
+        ctx.fillStyle = 'rgba(0,0,0,0.55)';
+        for (let r = 0; r < grid.length; r++) {
+          const row = grid[r];
+          for (let c = 0; c < row.length; c++) {
+            if (row[c] !== '.' && palette[row[c]]) {
+              ctx.fillRect(x + c * scale + 4, y + r * scale + 4, scale, scale);
+            }
+          }
+        }
+        // Color pass
+        for (let r = 0; r < grid.length; r++) {
+          const row = grid[r];
+          for (let c = 0; c < row.length; c++) {
+            const color = palette[row[c]];
+            if (color) {
+              ctx.fillStyle = color;
+              ctx.fillRect(x + c * scale, y + r * scale, scale, scale);
+            }
+          }
+        }
+      }
+
+      function wrapLines(ctx, text, maxWidth, maxLines) {
+        const chars = Array.from(String(text || ''));
+        const lines = [];
+        let cur = '';
+        for (const ch of chars) {
+          if (ch === '\n') {
+            lines.push(cur);
+            cur = '';
+            continue;
+          }
+          const test = cur + ch;
+          if (ctx.measureText(test).width > maxWidth && cur.length > 0) {
+            lines.push(cur);
+            cur = ch;
+            if (maxLines && lines.length >= maxLines) break;
+          } else {
+            cur = test;
+          }
+        }
+        if (cur && (!maxLines || lines.length < maxLines)) {
+          lines.push(cur);
+        }
+        if (maxLines && lines.length === maxLines) {
+          const joined = lines.join('');
+          if (joined.length < chars.length) {
+            let last = lines[maxLines - 1];
+            while (last.length > 1 && ctx.measureText(last + '…').width > maxWidth) {
+              last = last.slice(0, -1);
+            }
+            lines[maxLines - 1] = last + '…';
+          }
+        }
+        return lines;
+      }
+
+      function drawSingleLineEllipsis(ctx, text, x, y, maxWidth) {
+        let s = String(text || '');
+        if (ctx.measureText(s).width <= maxWidth) {
+          ctx.fillText(s, x, y);
+          return;
+        }
+        while (s.length > 1 && ctx.measureText(s + '…').width > maxWidth) {
+          s = s.slice(0, -1);
+        }
+        ctx.fillText(s + '…', x, y);
+      }
+
+      function drawBackgroundBase(ctx, W, H, theme, isSSR, isUR) {
+        // Base fill
+        ctx.fillStyle = theme.bg;
+        ctx.fillRect(0, 0, W, H);
+
+        // Retro checkerboard pixel texture
+        ctx.fillStyle = theme.bgAlt;
+        const step = 16;
+        for (let y = 24; y < H - 24; y += step * 2) {
+          for (let x = 24; x < W - 24; x += step * 2) {
+            ctx.fillRect(x, y, step, step);
+            ctx.fillRect(x + step, y + step, step, step);
+          }
+        }
+
+        // Subtle CRT scanlines
+        ctx.fillStyle = 'rgba(0,0,0,0.18)';
+        for (let y = 0; y < H; y += 4) {
+          ctx.fillRect(0, y, W, 2);
+        }
+
+        // SSR / UR corner sparkles
+        if (isSSR || isUR) {
+          const stars = [
+            [70, 140], [820, 130], [840, 420], [64, 680],
+            [835, 860], [72, 1040], [818, 1080], [450, 56]
+          ];
+          stars.forEach(([sx, sy], i) => {
+            ctx.fillStyle = isUR ? (i % 2 ? '#FEF08A' : '#38BDF8') : '#FEF08A';
+            ctx.fillRect(sx - 2, sy - 6, 4, 12);
+            ctx.fillRect(sx - 6, sy - 2, 12, 4);
+          });
+        }
+
+        // Outer stepped 8-bit frame
+        ctx.fillStyle = '#03050c';
+        ctx.fillRect(10, 10, W - 20, H - 20);
+        ctx.fillStyle = theme.bg;
+        ctx.fillRect(22, 22, W - 44, H - 44);
+        // Re-apply subtle inner check inside border
+        ctx.fillStyle = theme.bgAlt;
+        for (let y = 26; y < H - 26; y += 32) {
+          for (let x = 26; x < W - 26; x += 32) {
+            ctx.fillRect(x, y, 16, 16);
+          }
+        }
+        ctx.fillStyle = 'rgba(0,0,0,0.15)';
+        for (let y = 24; y < H - 24; y += 4) {
+          ctx.fillRect(24, y, W - 48, 2);
+        }
+
+        if (isUR) {
+          drawRainbowBorder(ctx, 18, 18, W - 36, H - 36, 8);
+          drawPixelBox(ctx, 30, 30, W - 60, H - 60, 'transparent', '#FEF08A', null, 6, 3);
+        } else {
+          drawPixelBox(ctx, 18, 18, W - 36, H - 36, 'transparent', theme.border, theme.borderLight, 10, 8);
+          drawPixelBox(ctx, 30, 30, W - 60, H - 60, 'transparent', isSSR ? '#FEF08A' : theme.border, null, 6, 3);
+        }
+
+        // 4 pixel corner rivets
+        const rivetColor = isSSR || isUR ? '#FEF08A' : theme.accent;
+        ctx.fillStyle = rivetColor;
+        [[36, 36], [W - 46, 36], [36, H - 46], [W - 46, H - 46]].forEach(([rx, ry]) => {
+          ctx.fillRect(rx, ry, 10, 10);
+          ctx.fillStyle = '#000';
+          ctx.fillRect(rx + 3, ry + 3, 4, 4);
+          ctx.fillStyle = rivetColor;
+        });
+      }
+
+      function drawRubberStamp(ctx, stampObj, cx, cy, angleDeg, isGolden) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate((angleDeg * Math.PI) / 180);
+
+        const sw = 212;
+        const sh = 74;
+        const ink = isGolden ? '#FDE047' : '#FF3B5C';
+        const bg = isGolden ? 'rgba(20, 14, 4, 0.86)' : 'rgba(28, 6, 14, 0.86)';
+
+        ctx.fillStyle = bg;
+        ctx.fillRect(-sw / 2, -sh / 2, sw, sh);
+
+        // Outer & inner stepped stamp borders
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 5;
+        ctx.strokeRect(-sw / 2, -sh / 2, sw, sh);
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-sw / 2 + 7, -sh / 2 + 7, sw - 14, sh - 14);
+
+        // Text
+        ctx.fillStyle = ink;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = `900 22px ${MONO_FONT}`;
+        ctx.fillText(`★ ${stampObj.label} ★`, 0, -10);
+        ctx.font = `700 15px ${CJK_FONT}`;
+        ctx.fillText(stampObj.sub, 0, 16);
+
+        ctx.restore();
+      }
+
+      async function renderFront(payload) {
+        const canvas = document.getElementById('frontCanvas');
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+
+        const W = 900, H = 1200;
+        const sp = findSpecies(payload.speciesId);
+        const theme = DATA.themes[sp.theme] || DATA.themes.camp1;
+        const isSSR = sp.theme === 'ssr';
+        const isUR = sp.theme === 'ur';
+
+        drawBackgroundBase(ctx, W, H, theme, isSSR, isUR);
+
+        // Optional custom PNG frame overlay when enabled in data/species.json
+        const customFrame = DATA.meta && DATA.meta.useCustomFrames
+          ? await loadOptionalFrame(theme.frameFile)
+          : null;
+        if (customFrame) {
+          ctx.drawImage(customFrame, 0, 0, W, H);
+        }
+
+        // --- HEADER BAR (y: 46..98) ---
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = theme.accent;
+        ctx.font = `900 24px ${MONO_FONT}`;
+        ctx.fillText(`${DATA.meta.brand}  //  ${sp.no}`, 52, 72);
+
+        // Rarity badge
+        const rarityText = isUR ? '✦ UR 0.1% ✦' : (isSSR ? '★ SSR HIDDEN ★' : `[ ${theme.shortLabel} ]`);
+        ctx.font = `900 18px ${MONO_FONT}`;
+        const rbW = Math.max(150, ctx.measureText(rarityText).width + 32);
+        drawPixelBox(ctx, W - 52 - rbW, 52, rbW, 38, theme.badgeBg, theme.borderLight, null, 4, 3);
+        ctx.fillStyle = theme.badgeText;
+        ctx.textAlign = 'center';
+        ctx.fillText(rarityText, W - 52 - rbW / 2, 72);
+
+        // Pixel dashed divider
+        ctx.fillStyle = theme.border;
+        for (let px = 48; px < W - 48; px += 14) {
+          ctx.fillRect(px, 102, 8, 3);
+        }
+
+        // --- HERO SECTION (y: 118..366) ---
+        // Left Sprite Frame (236x236)
+        drawPixelBox(ctx, 48, 120, 236, 236, theme.panel, theme.border, theme.borderLight, 8, 4);
+        // Inner pixel grid inside sprite frame
+        ctx.fillStyle = 'rgba(255,255,255,0.04)';
+        for (let gx = 60; gx < 276; gx += 16) ctx.fillRect(gx, 128, 1, 220);
+        for (let gy = 132; gy < 348; gy += 16) ctx.fillRect(56, gy, 220, 1);
+        drawPixelSprite(ctx, sp.sprite, 70, 142, 12);
+
+        // Right Info Column (x: 304..852)
+        // Camp Pill
+        const campLabel = sp.camp;
+        ctx.font = `700 16px ${CJK_FONT}`;
+        const cpW = Math.min(540, ctx.measureText(campLabel).width + 26);
+        drawPixelBox(ctx, 304, 120, cpW, 34, theme.panel, theme.border, null, 4, 3);
+        ctx.fillStyle = theme.accent2;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        drawSingleLineEllipsis(ctx, campLabel, 317, 138, cpW - 22);
+
+        // Huge Species Code
+        const codeStr = sp.id;
+        let codeFontSize = 64;
+        if (codeStr.length > 9) codeFontSize = 44;
+        else if (codeStr.length > 6) codeFontSize = 52;
+        ctx.font = `900 ${codeFontSize}px ${MONO_FONT}`;
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillStyle = '#000000';
+        ctx.fillText(codeStr, 309, 226);
+        ctx.fillStyle = isSSR || isUR ? '#FEF08A' : theme.text;
+        ctx.fillText(codeStr, 304, 221);
+
+        // Chinese Name + Nickname
+        ctx.font = `900 32px ${CJK_FONT}`;
+        ctx.fillStyle = theme.accent;
+        ctx.fillText(sp.name, 304, 268);
+        const nameW = ctx.measureText(sp.name).width;
+
+        const nick = (payload.nickname || '').trim();
+        if (nick) {
+          const nickStr = `@${nick}`;
+          ctx.font = `700 17px ${CJK_FONT}`;
+          const nMaxW = Math.max(80, 846 - (320 + nameW));
+          ctx.fillStyle = theme.muted;
+          drawSingleLineEllipsis(ctx, nickStr, 322 + nameW, 266, nMaxW);
+        }
+
+        // SBTI Quote Box
+        drawPixelBox(ctx, 304, 286, 548, 70, theme.panel, theme.accent, null, 4, 3);
+        ctx.fillStyle = theme.text;
+        ctx.font = `700 18px ${CJK_FONT}`;
+        ctx.textBaseline = 'middle';
+        const qLines = wrapLines(ctx, `“${sp.quote}”`, 516, 2);
+        if (qLines.length === 1) {
+          ctx.fillText(qLines[0], 320, 322);
+        } else {
+          ctx.fillText(qLines[0], 320, 309);
+          ctx.fillText(qLines[1], 320, 335);
+        }
+
+        // --- WRAPPED YEAR-END STRIP (y: 374..442) ---
+        const rawLate = String(payload.lateNight || '').trim();
+        const hasValidLate = rawLate && !['未记录', '不详', '未知', 'n/a', 'none', '无'].includes(rawLate.toLowerCase());
+        const pill1Label = hasValidLate ? '☾ 年度最晚时刻' : '♪ 2026 年度主旋律';
+        const pill1Val = hasValidLate ? rawLate : (payload.yearKeyword || sp.name + '担当');
+        const pill2Label = '💬 年度高频口头禅';
+        const pill2Val = payload.catchphrase ? `“${payload.catchphrase}”` : `“${sp.quote.slice(0, 10)}…”`;
+
+        drawPixelBox(ctx, 48, 374, 394, 68, theme.panel, theme.border, null, 4, 3);
+        drawPixelBox(ctx, 458, 374, 394, 68, theme.panel, theme.border, null, 4, 3);
+
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.font = `700 14px ${CJK_FONT}`;
+        ctx.fillStyle = theme.muted;
+        ctx.fillText(pill1Label, 66, 395);
+        ctx.fillText(pill2Label, 476, 395);
+
+        ctx.font = `900 20px ${CJK_FONT}`;
+        ctx.fillStyle = theme.accent;
+        drawSingleLineEllipsis(ctx, pill1Val, 66, 422, 358);
+        ctx.fillStyle = theme.text;
+        drawSingleLineEllipsis(ctx, pill2Val, 476, 422, 358);
+
+        // --- 5-DIM RPG STAT BARS (y: 458..692) ---
+        drawPixelBox(ctx, 48, 458, 804, 236, theme.panel, theme.border, theme.borderLight, 6, 4);
+        ctx.font = `900 16px ${MONO_FONT}`;
+        ctx.fillStyle = theme.accent2;
+        ctx.textAlign = 'left';
+        ctx.fillText('▸ SILICON DIAGNOSIS // 硅基五维体检', 68, 484);
+
+        const st = Object.assign({}, sp.defaultStats, payload.stats || {});
+        const rows = [
+          { label: 'Scaling 躺平度', val: Number(st.scaling ?? 50), color: theme.accent2 },
+          { label: '碳基显存健康', val: Number(st.memory ?? 50), color: '#4ADE80' },
+          { label: '甲方抽象指数', val: Number(st.abstract ?? 50), color: '#C084FC' },
+          { label: '碳硅亲密浓度', val: Number(st.intimacy ?? 50), color: '#F472B6' },
+          { label: '奇点存活概率', val: Number(st.survival ?? 50), color: (st.survival <= 25 ? '#EF4444' : '#FACC15') }
+        ];
+
+        rows.forEach((row, idx) => {
+          const ry = 516 + idx * 32;
+          const clamped = Math.max(0, Math.min(100, isNaN(row.val) ? 50 : Math.round(row.val)));
+          const filledBlocks = Math.round(clamped / 10);
+
+          ctx.font = `700 17px ${CJK_FONT}`;
+          ctx.fillStyle = theme.text;
+          ctx.textAlign = 'left';
+          ctx.fillText(row.label, 68, ry);
+
+          // 10 chunky pixel blocks
+          const bx0 = 232;
+          for (let b = 0; b < 10; b++) {
+            const bx = bx0 + b * 52;
+            const by = ry - 10;
+            if (b < filledBlocks) {
+              ctx.fillStyle = row.color;
+              ctx.fillRect(bx, by, 44, 20);
+              ctx.fillStyle = 'rgba(255,255,255,0.35)';
+              ctx.fillRect(bx, by, 44, 4);
+            } else {
+              ctx.fillStyle = 'rgba(255,255,255,0.08)';
+              ctx.fillRect(bx, by, 44, 20);
+            }
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(bx, by, 44, 20);
+          }
+
+          ctx.font = `900 19px ${MONO_FONT}`;
+          ctx.fillStyle = row.color;
+          ctx.textAlign = 'right';
+          ctx.fillText(`${clamped}%`, 832, ry);
+        });
+
+        // Survival note
+        const survNote = payload.survivalNote || sp.defaultSurvivalNote || '';
+        if (survNote) {
+          ctx.textAlign = 'left';
+          ctx.font = `700 14px ${CJK_FONT}`;
+          ctx.fillStyle = theme.muted;
+          drawSingleLineEllipsis(ctx, `※ 奇点注记：${survNote}`, 68, 676, 764);
+        }
+
+        // --- AGENT VERDICT BOX (y: 710..886) ---
+        drawPixelBox(ctx, 48, 710, 804, 174, theme.panel, theme.border, null, 6, 4);
+        ctx.textAlign = 'left';
+        ctx.font = `900 16px ${MONO_FONT}`;
+        ctx.fillStyle = theme.accent;
+        ctx.fillText('▸ AGENT VERDICT // 硅基观测判词', 68, 736);
+
+        ctx.font = `700 20px ${CJK_FONT}`;
+        ctx.fillStyle = theme.text;
+        ctx.textBaseline = 'top';
+        const vLines = wrapLines(ctx, payload.verdict || sp.verdict, 760, 4);
+        vLines.forEach((line, i) => {
+          ctx.fillText(line, 68, 758 + i * 30);
+        });
+
+        // --- EVIDENCE LOG BOX (y: 900..1064) ---
+        drawPixelBox(ctx, 48, 900, 804, 164, theme.panel, theme.border, null, 6, 4);
+        ctx.textBaseline = 'middle';
+        ctx.font = `900 16px ${MONO_FONT}`;
+        ctx.fillStyle = theme.accent2;
+        ctx.fillText('▸ EVIDENCE LOG // 呈堂证供', 68, 926);
+
+        const evList = Array.isArray(payload.evidence) && payload.evidence.length
+          ? payload.evidence.slice(0, 3)
+          : ['已通过 2026 MBAI 硅基匿名观测', '历史对话特征高度吻合该物种', '待上传企业钉钉问卷存档'];
+
+        evList.forEach((ev, i) => {
+          const ey = 960 + i * 34;
+          ctx.fillStyle = theme.accent;
+          ctx.fillRect(68, ey - 10, 34, 22);
+          ctx.fillStyle = '#090d1a';
+          ctx.font = `900 14px ${MONO_FONT}`;
+          ctx.textAlign = 'center';
+          ctx.fillText(`0${i + 1}`, 85, ey + 1);
+
+          ctx.textAlign = 'left';
+          ctx.fillStyle = theme.text;
+          ctx.font = `700 18px ${CJK_FONT}`;
+          drawSingleLineEllipsis(ctx, ev, 114, ey + 1, 718);
+        });
+
+        // --- FOOTER PAIR BAR (y: 1080..1152) ---
+        drawPixelBox(ctx, 48, 1080, 804, 72, theme.badgeBg, theme.accent, null, 6, 3);
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.font = `900 19px ${CJK_FONT}`;
+        ctx.fillStyle = '#FEF08A';
+        drawSingleLineEllipsis(
+          ctx,
+          `⚡ 相爱相杀认亲 · 【${sp.pair.type}】 ${sp.pair.targetId}（${sp.pair.targetName}）`,
+          66,
+          1104,
+          610
+        );
+        ctx.font = `700 14px ${CJK_FONT}`;
+        ctx.fillStyle = theme.badgeText;
+        drawSingleLineEllipsis(ctx, sp.pair.desc, 66, 1132, 610);
+
+        ctx.textAlign = 'right';
+        ctx.font = `900 15px ${MONO_FONT}`;
+        ctx.fillStyle = theme.accent;
+        ctx.fillText('MBAI 2026', 834, 1106);
+        ctx.font = `700 13px ${CJK_FONT}`;
+        ctx.fillStyle = theme.badgeText;
+        ctx.fillText('碳基物种认证', 834, 1130);
+
+        // --- FLOATING PIXEL RUBBER STAMPS ---
+        const stampIds = Array.isArray(payload.stamps) ? payload.stamps.slice(0, 2) : [];
+        stampIds.forEach((sid, idx) => {
+          const stObj = DATA.stamps.find(s => s.id === sid || s.label.toLowerCase() === String(sid).toLowerCase());
+          if (!stObj) return;
+          if (idx === 0) {
+            drawRubberStamp(ctx, stObj, 738, 892, -11, isSSR || isUR);
+          } else {
+            drawRubberStamp(ctx, stObj, 738, 732, 8, isSSR || isUR);
+          }
+        });
+      }
+
+      async function renderBack(payload) {
+        const canvas = document.getElementById('backCanvas');
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+
+        const W = 900, H = 1200;
+        const sp = findSpecies(payload.speciesId);
+        const pairSp = findSpecies(sp.pair.targetId);
+        const theme = DATA.themes[sp.theme] || DATA.themes.camp1;
+        const isSSR = sp.theme === 'ssr';
+        const isUR = sp.theme === 'ur';
+
+        drawBackgroundBase(ctx, W, H, theme, isSSR, isUR);
+
+        // Top Emblem
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = `900 44px ${MONO_FONT}`;
+        ctx.fillStyle = '#000';
+        ctx.fillText('MBAI · 2026', W / 2 + 4, 108);
+        ctx.fillStyle = theme.accent;
+        ctx.fillText('MBAI · 2026', W / 2, 104);
+
+        ctx.font = `700 20px ${CJK_FONT}`;
+        ctx.fillStyle = theme.muted;
+        ctx.fillText('— 官方卡背 · 线下相爱相杀认亲指南 —', W / 2, 152);
+
+        // Matchup Box
+        drawPixelBox(ctx, 56, 198, 788, 494, theme.panel, theme.border, theme.borderLight, 8, 4);
+
+        ctx.font = `900 22px ${CJK_FONT}`;
+        ctx.fillStyle = theme.accent;
+        ctx.fillText(`⚡ 你的命定【${sp.pair.type}】对象 ⚡`, W / 2, 248);
+
+        // Two sprites side by side
+        drawPixelBox(ctx, 114, 290, 224, 224, theme.bg, theme.border, null, 6, 4);
+        drawPixelSprite(ctx, sp.sprite, 130, 306, 12);
+
+        drawPixelBox(ctx, 562, 290, 224, 224, theme.bg, theme.accent, null, 6, 4);
+        drawPixelSprite(ctx, pairSp.sprite, 578, 306, 12);
+
+        // Center lightning
+        ctx.font = `900 68px ${MONO_FONT}`;
+        ctx.fillStyle = '#FACC15';
+        ctx.fillText('⚡', W / 2, 396);
+        ctx.font = `900 20px ${CJK_FONT}`;
+        ctx.fillStyle = theme.text;
+        ctx.fillText(sp.pair.type, W / 2, 464);
+
+        // Names under sprites
+        ctx.font = `900 26px ${MONO_FONT}`;
+        ctx.fillStyle = theme.text;
+        ctx.fillText(sp.id, 226, 548);
+        ctx.fillStyle = theme.accent;
+        ctx.fillText(pairSp.id, 674, 548);
+
+        ctx.font = `700 20px ${CJK_FONT}`;
+        ctx.fillStyle = theme.muted;
+        ctx.fillText(`（${sp.name}）`, 226, 582);
+        ctx.fillText(`（${pairSp.name}）`, 674, 582);
+
+        // Pair Roast
+        drawPixelBox(ctx, 96, 612, 708, 58, theme.bg, theme.border, null, 4, 3);
+        ctx.textAlign = 'center';
+        ctx.font = `700 18px ${CJK_FONT}`;
+        ctx.fillStyle = theme.text;
+        drawSingleLineEllipsis(ctx, sp.pair.desc, W / 2, 641, 672);
+
+        // Stamps Section on Back
+        drawPixelBox(ctx, 56, 724, 788, 260, theme.panel, theme.border, null, 6, 4);
+        ctx.textAlign = 'left';
+        ctx.font = `900 18px ${MONO_FONT}`;
+        ctx.fillStyle = theme.accent2;
+        ctx.fillText('▸ DIAGNOSTIC STAMPS // 附加诊断印章档案', 84, 760);
+
+        const stampIds = Array.isArray(payload.stamps) ? payload.stamps.slice(0, 2) : [];
+        if (stampIds.length === 0) {
+          ctx.font = `700 20px ${CJK_FONT}`;
+          ctx.fillStyle = theme.muted;
+          ctx.fillText('本次未触发额外并发病症印章（病情尚算单一，继续保持）。', 84, 840);
+          ctx.font = `700 16px ${CJK_FONT}`;
+          ctx.fillText('提示：若同时拥有多个吃灰付费会员 / 剩余额度常年用不完，可解锁【ATM-er】印章。', 84, 886);
+        } else {
+          stampIds.forEach((sid, idx) => {
+            const stObj = DATA.stamps.find(s => s.id === sid || s.label.toLowerCase() === String(sid).toLowerCase());
+            if (!stObj) return;
+            const sy = 812 + idx * 82;
+            ctx.font = `900 22px ${MONO_FONT}`;
+            ctx.fillStyle = '#FF3B5C';
+            ctx.fillText(`★ ${stObj.label}（${stObj.sub}）`, 84, sy);
+            ctx.font = `700 17px ${CJK_FONT}`;
+            ctx.fillStyle = theme.text;
+            drawSingleLineEllipsis(ctx, stObj.desc, 84, sy + 32, 730);
+          });
+        }
+
+        // Bottom rules box
+        drawPixelBox(ctx, 56, 1016, 788, 124, theme.badgeBg, theme.accent, null, 6, 3);
+        ctx.textAlign = 'center';
+        ctx.font = `900 22px ${CJK_FONT}`;
+        ctx.fillStyle = '#FEF08A';
+        ctx.fillText('🎴 拿着这张卡去现场找你的相爱相杀对象认亲 / 对线吧！', W / 2, 1058);
+        ctx.font = `700 16px ${MONO_FONT}`;
+        ctx.fillStyle = theme.badgeText;
+        ctx.fillText('SERIES 2026  ·  16 COMMON + 3 SSR + 1 UR  ·  AI-FILLED MBAI PROTOCOL', W / 2, 1104);
+      }
+
+      async function renderAll(payload) {
+        currentPayload = payload;
+        const sp = findSpecies(payload.speciesId);
+        document.title = `MBAI 2026 · ${sp.id}（${sp.name}）`;
+        const sel = document.getElementById('speciesSelect');
+        if (sel) sel.value = sp.id;
+        await renderFront(payload);
+        await renderBack(payload);
+      }
+
+      function downloadCanvas(canvasId, suffix) {
+        const canvas = document.getElementById(canvasId);
+        const sp = findSpecies(currentPayload.speciesId);
+        const safeId = sp.id.replace(/[^a-zA-Z0-9._-]+/g, '_');
+        const link = document.createElement('a');
+        link.download = `MBAI_2026_${safeId}${suffix}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast(`已导出 MBAI_2026_${safeId}${suffix}.png`);
+      }
+
+      function populateSelect() {
+        const sel = document.getElementById('speciesSelect');
+        sel.innerHTML = '';
+        DATA.species.forEach(sp => {
+          const opt = document.createElement('option');
+          opt.value = sp.id;
+          const prefix = sp.hidden ? `[${sp.rarity}] ` : `[${sp.no}] `;
+          opt.textContent = `${prefix}${sp.id} — ${sp.name}`;
+          sel.appendChild(opt);
+        });
+      }
+
+      async function init() {
+        // Try fresh JSON if over HTTP, fallback gracefully to species.js
+        if (window.location.protocol.startsWith('http') && !window.__MBAI_INLINE_DATA__) {
+          try {
+            const resp = await fetch('data/species.json');
+            if (resp.ok) DATA = await resp.json();
+          } catch (_) {}
+        }
+        if (!DATA) {
+          alert('无法加载 data/species.json 或 data/species.js');
+          return;
+        }
+
+        if (DATA.meta && DATA.meta.dingtalkFormUrl) {
+          const btn = document.getElementById('btnDingtalk');
+          btn.href = DATA.meta.dingtalkFormUrl;
+          btn.style.display = 'inline-flex';
+        }
+
+        populateSelect();
+        const initial = parseInitialPayload();
+        await renderAll(initial);
+
+        // Bind events
+        const btnFlip = document.getElementById('btnFlip');
+        btnFlip.addEventListener('click', () => {
+          isBack = !isBack;
+          document.getElementById('flipper').classList.toggle('is-back', isBack);
+          btnFlip.textContent = isBack ? '🔄 翻回卡面正面' : '🔄 翻转看卡背';
+        });
+        document.getElementById('btnDownloadFront').addEventListener('click', () => downloadCanvas('frontCanvas', ''));
+        document.getElementById('btnDownloadBack').addEventListener('click', () => downloadCanvas('backCanvas', '_BACK'));
+
+        document.getElementById('speciesSelect').addEventListener('change', e => {
+          const hasStamp = (currentPayload.stamps || []).includes('ATM-er');
+          renderAll(makeDemoPayload(e.target.value, hasStamp));
+        });
+
+        document.getElementById('btnToggleStamp').addEventListener('click', () => {
+          const stamps = new Set(currentPayload.stamps || []);
+          if (stamps.has('ATM-er')) stamps.delete('ATM-er');
+          else stamps.add('ATM-er');
+          renderAll({ ...currentPayload, stamps: Array.from(stamps) });
+        });
+
+        const modal = document.getElementById('jsonModal');
+        const input = document.getElementById('jsonInput');
+        document.getElementById('btnPasteJson').addEventListener('click', () => {
+          input.value = JSON.stringify(currentPayload, null, 2);
+          modal.classList.add('open');
+        });
+        document.getElementById('btnCloseModal').addEventListener('click', () => modal.classList.remove('open'));
+        document.getElementById('btnApplyJson').addEventListener('click', () => {
+          try {
+            const raw = input.value.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+            const parsed = JSON.parse(raw);
+            modal.classList.remove('open');
+            window.location.hash = 'd=' + encodeBase64UrlUtf8(JSON.stringify(parsed));
+            renderAll(parsed);
+            showToast('像素卡面已更新！');
+          } catch (err) {
+            alert('JSON 格式解析失败，请检查是否复制完整：\n' + err.message);
+          }
+        });
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
