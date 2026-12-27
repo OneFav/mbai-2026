@@ -274,8 +274,10 @@
   <div class="actions">
     <button class="px-btn primary full" id="btnDownloadFront">💾 导出卡面 PNG（上传钉钉问卷）</button>
     <button class="px-btn" id="btnFlip">🔄 翻转看卡背</button>
-    <button class="px-btn" id="btnDownloadBack">📥 导出卡背 PNG</button>
+    <button class="px-btn" id="btnUploadArt">🎨 换专属像素立绘</button>
+    <button class="px-btn full" id="btnDownloadBack">📥 导出卡背 PNG</button>
     <a class="px-btn green full" id="btnDingtalk" href="#" target="_blank" style="display:none;">📤 前往企业钉钉问卷上传卡面</a>
+    <input type="file" id="artFileInput" accept="image/*" style="display:none;" />
   </div>
 
   <div class="upload-tip">
@@ -407,16 +409,36 @@
         return makeDemoPayload(demoId, stamp);
       }
 
-      function loadOptionalFrame(framePath) {
-        if (!framePath) return Promise.resolve(null);
-        if (framePath in frameCache) return Promise.resolve(frameCache[framePath]);
+      function loadOptionalImage(src) {
+        if (!src) return Promise.resolve(null);
+        if (src in frameCache) return Promise.resolve(frameCache[src]);
         return new Promise(resolve => {
           const img = new Image();
-          img.crossOrigin = 'anonymous';
-          img.onload = () => { frameCache[framePath] = img; resolve(img); };
-          img.onerror = () => { frameCache[framePath] = null; resolve(null); };
-          img.src = framePath;
+          if (!src.startsWith('data:')) img.crossOrigin = 'anonymous';
+          img.onload = () => { frameCache[src] = img; resolve(img); };
+          img.onerror = () => { frameCache[src] = null; resolve(null); };
+          img.src = src;
         });
+      }
+
+      function drawCoverArt(ctx, img, x, y, w, h) {
+        const iw = img.naturalWidth || img.width;
+        const ih = img.naturalHeight || img.height;
+        if (!iw || !ih) return;
+        const scale = Math.max(w / iw, h / ih);
+        const sw = w / scale;
+        const sh = h / scale;
+        const sx = (iw - sw) / 2;
+        const sy = (ih - sh) / 2;
+        ctx.save();
+        ctx.imageSmoothingEnabled = iw > w * 1.5;
+        ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+        // Subtle 8-bit scanline polish over bespoke art
+        ctx.fillStyle = 'rgba(0,0,0,0.10)';
+        for (let py = y; py < y + h; py += 4) {
+          ctx.fillRect(x, py, w, 1);
+        }
+        ctx.restore();
       }
 
       // Draw crisp stepped 8-bit pixel rectangle (notched corners)
@@ -564,8 +586,22 @@
           ctx.fillRect(0, y, W, 2);
         }
 
-        // SSR / UR corner sparkles
+        // SSR / UR holographic diagonal pixel sheen + corner sparkles
         if (isSSR || isUR) {
+          ctx.save();
+          const sheenColor = isUR ? 'rgba(56, 189, 248, 0.08)' : 'rgba(250, 204, 21, 0.07)';
+          const sheenColor2 = isUR ? 'rgba(244, 114, 182, 0.07)' : 'rgba(254, 240, 138, 0.05)';
+          for (let i = -H; i < W + H; i += 96) {
+            ctx.fillStyle = (i / 96) % 2 === 0 ? sheenColor : sheenColor2;
+            for (let py = 24; py < H - 24; py += 8) {
+              const px = i + py * 0.55;
+              if (px > 24 && px < W - 56) {
+                ctx.fillRect(Math.floor(px / 8) * 8, py, 32, 8);
+              }
+            }
+          }
+          ctx.restore();
+
           const stars = [
             [70, 140], [820, 130], [840, 420], [64, 680],
             [835, 860], [72, 1040], [818, 1080], [450, 56]
@@ -660,7 +696,7 @@
 
         // Optional custom PNG frame overlay when enabled in data/species.json
         const customFrame = DATA.meta && DATA.meta.useCustomFrames
-          ? await loadOptionalFrame(theme.frameFile)
+          ? await loadOptionalImage(theme.frameFile)
           : null;
         if (customFrame) {
           ctx.drawImage(customFrame, 0, 0, W, H);
@@ -689,13 +725,22 @@
         }
 
         // --- HERO SECTION (y: 118..366) ---
-        // Left Sprite Frame (236x236)
+        // Left Sprite / Bespoke Multimodal Art Showcase Frame (236x236)
         drawPixelBox(ctx, 48, 120, 236, 236, theme.panel, theme.border, theme.borderLight, 8, 4);
-        // Inner pixel grid inside sprite frame
-        ctx.fillStyle = 'rgba(255,255,255,0.04)';
-        for (let gx = 60; gx < 276; gx += 16) ctx.fillRect(gx, 128, 1, 220);
-        for (let gy = 132; gy < 348; gy += 16) ctx.fillRect(56, gy, 220, 1);
-        drawPixelSprite(ctx, sp.sprite, 70, 142, 12);
+        const bespokeImg = payload.customArt ? await loadOptionalImage(payload.customArt) : null;
+        if (bespokeImg) {
+          drawCoverArt(ctx, bespokeImg, 56, 128, 220, 220);
+          // Crisp inner pixel frame glint
+          ctx.strokeStyle = isSSR || isUR ? '#FEF08A' : theme.borderLight;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(56, 128, 220, 220);
+        } else {
+          // Inner pixel grid inside sprite frame
+          ctx.fillStyle = 'rgba(255,255,255,0.04)';
+          for (let gx = 60; gx < 276; gx += 16) ctx.fillRect(gx, 128, 1, 220);
+          for (let gy = 132; gy < 348; gy += 16) ctx.fillRect(56, gy, 220, 1);
+          drawPixelSprite(ctx, sp.sprite, 70, 142, 12);
+        }
 
         // Right Info Column (x: 304..852)
         // Camp Pill
@@ -1083,6 +1128,19 @@
         });
         document.getElementById('btnDownloadFront').addEventListener('click', () => downloadCanvas('frontCanvas', ''));
         document.getElementById('btnDownloadBack').addEventListener('click', () => downloadCanvas('backCanvas', '_BACK'));
+
+        const artInput = document.getElementById('artFileInput');
+        document.getElementById('btnUploadArt').addEventListener('click', () => artInput.click());
+        artInput.addEventListener('change', e => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            renderAll({ ...currentPayload, customArt: reader.result });
+            showToast('已换上专属像素立绘！可直接导出 PNG');
+          };
+          reader.readAsDataURL(file);
+        });
 
         document.getElementById('speciesSelect').addEventListener('change', e => {
           const hasStamp = (currentPayload.stamps || []).includes('ATM-er');

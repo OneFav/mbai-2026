@@ -1,6 +1,11 @@
 # MBAI · 2026 碳基人格观测计划
 
-> **让你的 AI 替你写一份音乐风格《2026 人机年终报告》，再当场发一张 8-bit 像素风碳基物种卡 PNG，上传企业钉钉问卷参与活动！**
+> **让你的多模态 AI 替你写一份音乐风格《2026 人机年终报告》，自由创作专属 1-of-1 像素角色立绘，并合成固定顶配的 8-bit 实体物种卡 PNG 上传企业钉钉问卷！**
+
+## ✨ 核心设计理念：美术给自由度 × 产出固定且顶配
+
+- **美术创作自由**：强多模态 Agent（Antigravity / ChatGPT / Gemini / Claude / OpenClaw）可根据对用户的真实记忆与工位黑历史，**自由创作独一无二的 16-bit 像素角色立绘**（通过 `--art avatar.png` 或 `customArt` 字段无缝合成进卡面立绘窗，也可在 `card.html` 点「🎨 换专属像素立绘」本地替换），拒绝千篇一律。
+- **产出固定且顶配**：严格锁定 **`900 × 1200` 3:4 竖版 PNG**、6 大阵营/SSR 鎏金/UR 虹彩全息像素边框、零乱码锐利中文排版、7 大标准信息模块与倾斜 `ATM-er` 红色橡胶印章，上传企业钉钉问卷后画质与版式全员统一。
 
 ---
 
@@ -51,7 +56,7 @@ git push -u origin main
 ### 3. 发到钉钉群的 3 行极短 Prompt
 打开你的 GitHub Pages 首页 `index.html`，会自动生成指向你站点的 **3 行短 Prompt**，直接点一键复制发到企业群里即可：
 ```text
-请访问 https://<你的用户名>.github.io/mbai-2026/prompt.md，严格按其中的规则与模版，结合你对我的历史记忆完成《2026 MBAI 人机年终报告》并生成我的像素风实体卡面 PNG 文件。
+请访问 https://<你的用户名>.github.io/mbai-2026/prompt.md，严格按其中的规则与模版，结合你对我的历史记忆完成《2026 MBAI 人机年终报告》，并发挥你的多模态美术实力为我交付一张顶配 900×1200 像素风实体卡面 PNG 文件。
 请先静默初筛，只针对看不清的盲区直接弹窗（或用 3～4 道极简选择题）向我提问，绝不要提前剧透结果。
 ```
 
@@ -60,7 +65,7 @@ git push -u origin main
 ## 🛠️ 本地测试方式
 
 - **浏览器直接预览**：双击打开 `index.html` 或 `card.html`（已做 `file://` 免 CORS 兼容），可在页面底部下拉框切换预览全部 **20 张物种卡 + 16×16 像素精灵 + `ATM-er` 红色印章 + 卡背翻面 + 一键导出 PNG**。
-- **Python 命令行直出 PNG**（需安装 `pip install pillow`）：
+- **Python 命令行直出 PNG**（需安装 `pip install pillow`，支持挂载多模态定制像素立绘 `--art`）：
   ```bash
-  python3 render_card.py --species KING --stamp ATM-er --out MBAI_2026_KING.png
+  python3 render_card.py --species KING --stamp ATM-er --art avatar.png --out MBAI_2026_KING.png
   ```

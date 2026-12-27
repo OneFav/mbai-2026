@@ -9,6 +9,8 @@ MBAI 2026 · 8-bit 像素风碳基物种卡 PNG 渲染器
 """
 
 import argparse
+import base64
+import io
 import json
 import os
 import sys
@@ -230,7 +232,43 @@ def find_species(data, sid):
     return data["species"][0]
 
 
-def render_front(data: dict, payload: dict, base_dir: Path, cjk_path, mono_path) -> Image.Image:
+def load_custom_art(art_spec: str, base_dir: Path):
+    if not art_spec:
+        return None
+    s = str(art_spec).strip()
+    try:
+        if s.startswith("data:image/"):
+            _, b64 = s.split(",", 1)
+            return Image.open(io.BytesIO(base64.b64decode(b64))).convert("RGBA")
+        p = Path(s)
+        if not p.exists():
+            p = base_dir / s
+        if p.exists():
+            return Image.open(p).convert("RGBA")
+    except Exception as exc:
+        print(f"[MBAI] 自定义像素立绘加载失败，已回退内置精灵: {exc}", file=sys.stderr)
+    return None
+
+
+def paste_cover_art(canvas: Image.Image, art_img: Image.Image, x: int, y: int, w: int, h: int, nearest: bool = False):
+    iw, ih = art_img.size
+    if not iw or not ih:
+        return
+    scale = max(w / iw, h / ih)
+    nw, nh = max(1, int(round(iw * scale))), max(1, int(round(ih * scale)))
+    resample = Image.NEAREST if (nearest or iw <= w) else Image.LANCZOS
+    resized = art_img.resize((nw, nh), resample)
+    left = max(0, (nw - w) // 2)
+    top = max(0, (nh - h) // 2)
+    cropped = resized.crop((left, top, left + w, top + h))
+    # Subtle 8-bit scanline polish
+    d = ImageDraw.Draw(cropped, "RGBA")
+    for py in range(0, h, 4):
+        d.rectangle([0, py, w - 1, py], fill=(0, 0, 0, 26))
+    canvas.alpha_composite(cropped, (x, y))
+
+
+def render_front(data: dict, payload: dict, base_dir: Path, cjk_path, mono_path, art_path: str = "", art_nearest: bool = False) -> Image.Image:
     sp = find_species(data, payload.get("speciesId"))
     theme = data["themes"].get(sp["theme"], data["themes"]["camp1"])
     is_ssr = sp["theme"] == "ssr"
@@ -249,6 +287,17 @@ def render_front(data: dict, payload: dict, base_dir: Path, cjk_path, mono_path)
     # CRT scanlines
     for y in range(24, H - 24, 4):
         draw.rectangle([24, y, W - 25, y + 1], fill=(0, 0, 0, 38))
+
+    # SSR / UR holographic diagonal pixel sheen
+    if is_ssr or is_ur:
+        sheen1 = (56, 189, 248, 20) if is_ur else (250, 204, 21, 18)
+        sheen2 = (244, 114, 182, 18) if is_ur else (254, 240, 138, 13)
+        for i in range(-H, W + H, 96):
+            sc = sheen1 if (i // 96) % 2 == 0 else sheen2
+            for py in range(24, H - 24, 8):
+                px = int((i + py * 0.55) // 8) * 8
+                if 24 < px < W - 56:
+                    draw.rectangle([px, py, px + 31, py + 7], fill=sc)
 
     if is_ur:
         draw_rainbow_border(draw, 18, 18, W - 36, H - 36, 8)
@@ -302,13 +351,20 @@ def render_front(data: dict, payload: dict, base_dir: Path, cjk_path, mono_path)
     for px in range(48, W - 48, 14):
         draw.rectangle([px, 102, px + 7, 104], fill=hex_to_rgba(theme["border"]))
 
-    # Hero sprite box
+    # Hero sprite / bespoke multimodal art showcase box
     draw_pixel_box(draw, 48, 120, 236, 236, theme["panel"], theme["border"], theme["borderLight"], 8, 4)
-    for gx in range(60, 276, 16):
-        draw.rectangle([gx, 128, gx, 348], fill=(255, 255, 255, 12))
-    for gy in range(132, 348, 16):
-        draw.rectangle([56, gy, 276, gy], fill=(255, 255, 255, 12))
-    draw_sprite(draw, sp["sprite"], 70, 142, 12)
+    art_img = load_custom_art(art_path or payload.get("customArt") or "", base_dir)
+    if art_img is not None:
+        paste_cover_art(img, art_img, 56, 128, 220, 220, nearest=art_nearest)
+        draw = ImageDraw.Draw(img, "RGBA")
+        glint = hex_to_rgba("#FEF08A" if (is_ssr or is_ur) else theme["borderLight"])
+        draw.rectangle([56, 128, 275, 347], outline=glint, width=2)
+    else:
+        for gx in range(60, 276, 16):
+            draw.rectangle([gx, 128, gx, 348], fill=(255, 255, 255, 12))
+        for gy in range(132, 348, 16):
+            draw.rectangle([56, gy, 276, gy], fill=(255, 255, 255, 12))
+        draw_sprite(draw, sp["sprite"], 70, 142, 12)
 
     # Hero right column
     cp_w = int(min(540, text_width(draw, sp["camp"], f_camp) + 26))
@@ -443,6 +499,8 @@ def main():
     parser.add_argument("--species", help="快捷演示模式：直接指定物种 ID（如 KING / 404 / ZZZZ）")
     parser.add_argument("--stamp", action="append", default=[], help="演示模式下附加印章（如 --stamp ATM-er）")
     parser.add_argument("--nickname", default="碳基观测样本", help="演示模式下用户昵称")
+    parser.add_argument("--art", default="", help="多模态生成的专属像素立绘图片路径（叠加进立绘橱窗，替换默认 16x16 精灵）")
+    parser.add_argument("--art-nearest", action="store_true", help="对专属像素立绘强制使用最近邻像素缩放")
     parser.add_argument("--font", default="", help="手动指定中文字体路径")
     parser.add_argument("--out", default="", help="输出 PNG 路径")
     args = parser.parse_args()
@@ -488,7 +546,15 @@ def main():
 
     cjk_path = find_cjk_font(args.font)
     mono_path = find_mono_font()
-    img = render_front(data, payload, data_path.parent.parent, cjk_path, mono_path)
+    img = render_front(
+        data,
+        payload,
+        data_path.parent.parent,
+        cjk_path,
+        mono_path,
+        art_path=args.art,
+        art_nearest=args.art_nearest,
+    )
     img.save(out_path, "PNG")
     print(f"[MBAI] 成功导出像素风卡面: {os.path.abspath(out_path)} ({W}x{H})")
 
