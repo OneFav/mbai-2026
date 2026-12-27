@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """
-MBAI 2026 · 8-bit 像素风碳基物种卡 PNG 渲染器
-供本地 Coding Agent（Cursor / Claude Code / Antigravity / OpenClaw）及 ChatGPT 代码解释器直接导出 900x1200 PNG 上传钉钉问卷。
+MBAI 2026 · 导出 900×1200 物种卡 PNG 和可离线阅读的单文件 HTML 年终报告。
 
 用法示例:
-  python3 render_card.py --json mbai_payload.json --out MBAI_2026_KING.png
+  python3 render_card.py --json mbai_payload.json --report-out MBAI_2026_report.html
   python3 render_card.py --species KING --stamp ATM-er --out demo_king.png
 """
 
@@ -14,6 +13,7 @@ import io
 import json
 import os
 import sys
+from html import escape
 from pathlib import Path
 
 try:
@@ -207,7 +207,7 @@ def draw_stamp_overlay(img: Image.Image, stamp_obj: dict, cx: int, cy: int, angl
     d.rectangle([6, 6, 6 + sw - 1, 6 + sh - 1], fill=bg, outline=ink, width=5)
     d.rectangle([13, 13, 6 + sw - 8, 6 + sh - 8], outline=ink, width=2)
 
-    f_top = load_font(mono_path or cjk_path, 21)
+    f_top = load_font(cjk_path, 21)
     f_sub = load_font(cjk_path, 15)
     t1 = f"★ {stamp_obj['label']} ★"
     t2 = stamp_obj["sub"]
@@ -218,7 +218,7 @@ def draw_stamp_overlay(img: Image.Image, stamp_obj: dict, cx: int, cy: int, angl
 
     rotated = layer.rotate(angle, resample=Image.NEAREST, expand=True)
     rw, rh = rotated.size
-    img.alpha_composite(rotated, (int(cx - rw / 2), int(cy - rh / 2)))
+    img.paste(rotated, (int(cx - rw / 2), int(cy - rh / 2)), rotated)
 
 
 def find_species(data, sid):
@@ -262,10 +262,12 @@ def paste_cover_art(canvas: Image.Image, art_img: Image.Image, x: int, y: int, w
     top = max(0, (nh - h) // 2)
     cropped = resized.crop((left, top, left + w, top + h))
     # Subtle 8-bit scanline polish
-    d = ImageDraw.Draw(cropped, "RGBA")
+    scanlines = Image.new("RGBA", cropped.size)
+    d = ImageDraw.Draw(scanlines)
     for py in range(0, h, 4):
         d.rectangle([0, py, w - 1, py], fill=(0, 0, 0, 26))
-    canvas.alpha_composite(cropped, (x, y))
+    cropped.alpha_composite(scanlines)
+    canvas.paste(cropped, (x, y), cropped)
 
 
 def render_front(data: dict, payload: dict, base_dir: Path, cjk_path, mono_path, art_path: str = "", art_nearest: bool = False) -> Image.Image:
@@ -274,7 +276,8 @@ def render_front(data: dict, payload: dict, base_dir: Path, cjk_path, mono_path,
     is_ssr = sp["theme"] == "ssr"
     is_ur = sp["theme"] == "ur"
 
-    img = Image.new("RGBA", (W, H), hex_to_rgba(theme["bg"]))
+    # Draw translucent highlights and scanlines onto an opaque base.
+    img = Image.new("RGB", (W, H), theme["bg"])
     draw = ImageDraw.Draw(img, "RGBA")
 
     # Outer black frame & checkered pixel background
@@ -318,12 +321,12 @@ def render_front(data: dict, payload: dict, base_dir: Path, cjk_path, mono_path,
         frame_path = base_dir / frame_rel
         if frame_path.exists():
             frame_img = Image.open(frame_path).convert("RGBA").resize((W, H), Image.NEAREST)
-            img.alpha_composite(frame_img)
+            img.paste(frame_img, (0, 0), frame_img)
             draw = ImageDraw.Draw(img, "RGBA")
 
     # Fonts
     f_brand = load_font(mono_path or cjk_path, 23)
-    f_badge = load_font(mono_path or cjk_path, 17)
+    f_badge = load_font(cjk_path, 17)
     f_camp = load_font(cjk_path, 16)
     code_size = 44 if len(sp["id"]) > 9 else (52 if len(sp["id"]) > 6 else 62)
     f_code = load_font(mono_path or cjk_path, code_size)
@@ -332,7 +335,7 @@ def render_front(data: dict, payload: dict, base_dir: Path, cjk_path, mono_path,
     f_quote = load_font(cjk_path, 18)
     f_small = load_font(cjk_path, 14)
     f_pill_val = load_font(cjk_path, 20)
-    f_sec = load_font(mono_path or cjk_path, 16)
+    f_sec = load_font(cjk_path, 16)
     f_stat = load_font(cjk_path, 17)
     f_pct = load_font(mono_path or cjk_path, 19)
     f_verdict = load_font(cjk_path, 20)
@@ -342,7 +345,7 @@ def render_front(data: dict, payload: dict, base_dir: Path, cjk_path, mono_path,
 
     # Header bar
     draw.text((52, 58), f"{data['meta']['brand']}  //  {sp['no']}", font=f_brand, fill=hex_to_rgba(theme["accent"]))
-    rarity_txt = "✦ UR 0.1% ✦" if is_ur else ("★ SSR HIDDEN ★" if is_ssr else f"[ {theme['shortLabel']} ]")
+    rarity_txt = "★ UR 0.1% ★" if is_ur else ("★ SSR HIDDEN ★" if is_ssr else f"[ {theme['shortLabel']} ]")
     rb_w = int(max(150, text_width(draw, rarity_txt, f_badge) + 32))
     draw_pixel_box(draw, W - 52 - rb_w, 52, rb_w, 38, theme["badgeBg"], theme["borderLight"], None, 4, 3)
     rw = text_width(draw, rarity_txt, f_badge)
@@ -392,9 +395,9 @@ def render_front(data: dict, payload: dict, base_dir: Path, cjk_path, mono_path,
     # Year-End Wrapped strip
     raw_late = str(payload.get("lateNight") or "").strip()
     has_late = bool(raw_late) and raw_late.lower() not in {"未记录", "不详", "未知", "n/a", "none", "无"}
-    p1_label = "🌙 年度最晚时刻" if has_late else "🎵 2026 年度主旋律"
+    p1_label = "年度最晚时刻" if has_late else "2026 年度主旋律"
     p1_val = raw_late if has_late else (payload.get("yearKeyword") or f"{sp['name']}担当")
-    p2_label = "💬 年度高频口头禅"
+    p2_label = "年度高频口头禅"
     p2_val = f"“{payload['catchphrase']}”" if payload.get("catchphrase") else f"“{sp['quote'][:10]}…”"
 
     draw_pixel_box(draw, 48, 374, 394, 68, theme["panel"], theme["border"], None, 4, 3)
@@ -406,7 +409,7 @@ def render_front(data: dict, payload: dict, base_dir: Path, cjk_path, mono_path,
 
     # 5-dim RPG stats
     draw_pixel_box(draw, 48, 458, 804, 236, theme["panel"], theme["border"], theme["borderLight"], 6, 4)
-    draw.text((68, 474), "▸ SILICON DIAGNOSIS // 硅基五维体检", font=f_sec, fill=hex_to_rgba(theme["accent2"]))
+    draw.text((68, 474), "SILICON DIAGNOSIS // 硅基五维体检", font=f_sec, fill=hex_to_rgba(theme["accent2"]))
 
     st = dict(sp["defaultStats"])
     if isinstance(payload.get("stats"), dict):
@@ -441,14 +444,14 @@ def render_front(data: dict, payload: dict, base_dir: Path, cjk_path, mono_path,
 
     # Verdict
     draw_pixel_box(draw, 48, 710, 804, 174, theme["panel"], theme["border"], None, 6, 4)
-    draw.text((68, 726), "▸ AGENT VERDICT // 硅基观测判词", font=f_sec, fill=hex_to_rgba(theme["accent"]))
+    draw.text((68, 726), "AGENT VERDICT // 硅基观测判词", font=f_sec, fill=hex_to_rgba(theme["accent"]))
     v_lines = wrap_lines(draw, payload.get("verdict") or sp["verdict"], f_verdict, 760, 4)
     for i, line in enumerate(v_lines):
         draw.text((68, 756 + i * 30), line, font=f_verdict, fill=hex_to_rgba(theme["text"]))
 
     # Evidence
     draw_pixel_box(draw, 48, 900, 804, 164, theme["panel"], theme["border"], None, 6, 4)
-    draw.text((68, 916), "▸ EVIDENCE LOG // 呈堂证供", font=f_sec, fill=hex_to_rgba(theme["accent2"]))
+    draw.text((68, 916), "EVIDENCE LOG // 呈堂证供", font=f_sec, fill=hex_to_rgba(theme["accent2"]))
     ev_list = payload.get("evidence") or [
         "已通过 2026 MBAI 硅基匿名观测",
         "历史对话特征高度吻合该物种",
@@ -465,7 +468,7 @@ def render_front(data: dict, payload: dict, base_dir: Path, cjk_path, mono_path,
     pair = sp["pair"]
     draw.text(
         (66, 1091),
-        ellipsis_line(draw, f"⚡ 相爱相杀认亲 · 【{pair['type']}】 {pair['targetId']}（{pair['targetName']}）", f_pair, 610),
+        ellipsis_line(draw, f"相爱相杀认亲 · 【{pair['type']}】 {pair['targetId']}（{pair['targetName']}）", f_pair, 610),
         font=f_pair,
         fill=hex_to_rgba("#FEF08A"),
     )
@@ -487,13 +490,75 @@ def render_front(data: dict, payload: dict, base_dir: Path, cjk_path, mono_path,
         if idx == 0:
             draw_stamp_overlay(img, st_obj, 738, 892, 11, is_ssr or is_ur, cjk_path, mono_path)
         else:
-            draw_stamp_overlay(img, st_obj, 738, 732, -8, is_ssr or is_ur, cjk_path, mono_path)
+            draw_stamp_overlay(img, st_obj, 486, 892, -8, is_ssr or is_ur, cjk_path, mono_path)
 
-    return img.convert("RGB")
+    return img
+
+
+REPORT_TITLES = ("年度主旋律", "出没时刻", "循环播放的三句话", "高光与翻车", "碳硅年度账单")
+
+
+def render_report(payload, sp, theme, png_path):
+    """Build an offline report. All personal text stays in escaped HTML text nodes."""
+    nickname = escape(str(payload.get("nickname") or "碳基打工人"))
+    title = escape(str(payload.get("yearKeyword") or REPORT_TITLES[0]))
+    tracks = "".join(
+        f'<section><span>{i:02}</span><div><h2>{heading}</h2><p>{escape(body.strip())}</p></div></section>'
+        for i, (heading, body) in enumerate(zip(REPORT_TITLES[1:], payload["report"][1:]), 2)
+    )
+    card = "data:image/png;base64," + base64.b64encode(png_path.read_bytes()).decode("ascii")
+    species = escape(f"{sp['id']} · {sp['name']}")
+    return f"""<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{nickname}的 2026 人机年终报告</title>
+<style>
+*{{box-sizing:border-box}}
+body{{margin:0;background:{theme['panel']};color:{theme['text']};--ink:{theme['accent']};--tone:{theme['accent2']};
+ font:17px/1.85 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}}
+main{{max-width:940px;margin:auto;padding:0 clamp(20px,5vw,54px) 60px}}
+header,footer{{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+ padding:24px 0;font:bold 13px/1.5 monospace;letter-spacing:.08em}}
+a{{color:var(--ink);text-underline-offset:5px}}
+article{{position:relative;isolation:isolate;overflow:hidden;background:var(--ink);color:#090b16;
+ padding:clamp(22px,5vw,48px);box-shadow:6px 6px var(--tone);margin-bottom:28px}}
+article div{{width:62%}}
+article:after{{content:"";position:absolute;z-index:-1;top:50%;right:-16%;transform:translateY(-50%);
+ width:50%;aspect-ratio:1;border-radius:50%;box-shadow:-7px 9px #0003;
+ background:radial-gradient(circle,#0b0b13 2%,var(--tone) 2% 18%,#080812 18% 20%,transparent 20%),
+ conic-gradient(transparent,#ffffff36 16%,transparent 24% 50%,#ffffff30 64%,transparent 74%),
+ repeating-radial-gradient(#101019 0 3px,#30303a 3px 4px)}}
+h1{{font-size:clamp(38px,7vw,76px);line-height:1.1;letter-spacing:-.04em;margin:22px 0}}
+small,span{{font:bold 14px/1.5 monospace;letter-spacing:.06em}}
+section{{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(16px,4vw,42px);
+ padding:32px 0;border-bottom:1px dashed #ffffff45;break-inside:avoid}}
+span{{color:var(--tone);font-size:22px}}
+h2{{font-size:clamp(22px,3.5vw,30px);line-height:1.35;margin:0;color:var(--ink)}}
+p{{white-space:pre-line;margin:12px 0 0}}
+figure{{margin:38px auto 0;text-align:center}}
+img{{display:block;width:100%;max-width:460px;height:auto;margin:20px auto}}
+.save{{display:inline-block;text-decoration:none;background:var(--ink);color:#090b16;
+ padding:10px 24px;box-shadow:4px 4px var(--tone);font-weight:bold}}
+@media(max-width:620px){{body{{font-size:16px}}article div{{width:auto}}article:after{{width:110px;top:0;right:-34px}}
+article small{{display:block;max-width:80%}}section{{padding:24px 0}}}}
+</style>
+<main id="top">
+<header><b>MBAI / 2026 人机年终报告</b><a href="#card">查看物种卡 ↓</a></header>
+<article><div><small>01 / 05　{nickname}的年度主旋律</small>
+<h1>{title}</h1><p>{escape(payload['report'][0].strip())}</p></div></article>
+{tracks}
+<figure id="card"><small>2026 / 年度物种</small><h2>{species}</h2>
+<img width="900" height="1200" src="{card}" alt="{nickname}的 {species} 像素卡">
+<a class="save" download="{escape(png_path.name)}" href="{card}">保存卡面 PNG ↓</a></figure>
+<footer><b>MBAI · 2026</b><a href="#top">回到开头 ↑</a></footer>
+</main>
+</html>
+"""
 
 
 def main():
-    parser = argparse.ArgumentParser(description="MBAI 2026 8-bit 像素风物种卡 PNG 渲染器")
+    parser = argparse.ArgumentParser(description="MBAI 2026 像素物种卡 PNG 与 HTML 年终报告")
     parser.add_argument("--json", help="AI 生成的 payload JSON 文件路径")
     parser.add_argument("--data", default="data/species.json", help="species.json 路径（默认 data/species.json）")
     parser.add_argument("--species", help="快捷演示模式：直接指定物种 ID（如 KING / 404 / ZZZZ）")
@@ -503,6 +568,7 @@ def main():
     parser.add_argument("--art-nearest", action="store_true", help="对专属像素立绘强制使用最近邻像素缩放")
     parser.add_argument("--font", default="", help="手动指定中文字体路径")
     parser.add_argument("--out", default="", help="输出 PNG 路径")
+    parser.add_argument("--report-out", help="同时输出单文件 HTML，要求 JSON 的 report 含五段正文")
     args = parser.parse_args()
 
     script_dir = Path(__file__).resolve().parent
@@ -543,8 +609,17 @@ def main():
     sp = find_species(data, payload.get("speciesId"))
     safe_id = "".join(ch if ch.isalnum() or ch in "._-" else "_" for ch in sp["id"])
     out_path = args.out or f"MBAI_2026_{safe_id}.png"
+    if args.report_out:
+        parts = payload.get("report")
+        if not (isinstance(parts, list) and len(parts) == len(REPORT_TITLES)
+                and all(isinstance(part, str) and part.strip() for part in parts)):
+            parser.error("report 需要五段非空文字，依次为" + "、".join(REPORT_TITLES))
+        if Path(args.report_out).resolve() == Path(out_path).resolve():
+            parser.error("HTML 和 PNG 需要不同的文件名")
 
     cjk_path = find_cjk_font(args.font)
+    if not cjk_path:
+        parser.error("未找到中文字体。请用 --font 指定中文字体路径，或改用网页制卡。")
     mono_path = find_mono_font()
     img = render_front(
         data,
@@ -557,6 +632,10 @@ def main():
     )
     img.save(out_path, "PNG")
     print(f"[MBAI] 成功导出像素风卡面: {os.path.abspath(out_path)} ({W}x{H})")
+    if args.report_out:
+        html = render_report(payload, sp, data["themes"][sp["theme"]], Path(out_path))
+        Path(args.report_out).write_text(html, encoding="utf-8")
+        print(f"[MBAI] 成功导出年终报告: {os.path.abspath(args.report_out)}")
 
 
 if __name__ == "__main__":

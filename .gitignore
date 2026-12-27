@@ -5,3 +5,4 @@ __pycache__/
 .venv/
 mbai_payload.json
 MBAI_2026_*.png
+MBAI_2026_*.html

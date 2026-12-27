@@ -1165,6 +1165,7 @@
           try {
             const raw = input.value.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
             const parsed = JSON.parse(raw);
+            delete parsed.report; // 年终报告不写入制卡链接
             modal.classList.remove('open');
             window.location.hash = 'd=' + encodeBase64UrlUtf8(JSON.stringify(parsed));
             renderAll(parsed);

@@ -263,43 +263,43 @@
       <div class="hero-tag">2026 YEAR-END EVENT // AI-FILLED PERSONALITY PROTOCOL</div>
       <h1>MBAI · 2026 碳基物种观测计划</h1>
       <p class="subtitle">
-        这一次不让你自己填问卷——复制下方 <strong>3 行短 Prompt</strong> 发给你的主力 AI，让它替你写一份音乐风《2026 人机年终报告》，并当场颁发专属 <strong>8-bit 像素风碳基物种卡 PNG</strong>，上传企业钉钉问卷即可参与活动！
+        把下面这句话发给你常用的 AI，回答几个问题，就能在同一条回复里收到<strong>《2026 人机年终报告》网页</strong>和<strong>专属像素物种卡 PNG</strong>。
       </p>
     </div>
 
     <div class="steps">
       <div class="step-card">
         <div class="step-num">STEP 01</div>
-        <div class="step-title">发 3 行短 Prompt 给 AI</div>
-        <div class="step-desc">支持 Cursor / Antigravity / Claude / ChatGPT / Kimi / DeepSeek 等任意能读网页的 AI。</div>
+        <div class="step-title">复制一句话发给 AI</div>
+        <div class="step-desc">选一个能读取网页、生成文件的 Agent，把整句话连同链接一起发给它。</div>
       </div>
       <div class="step-card">
         <div class="step-num">STEP 02</div>
-        <div class="step-title">回答 AI 的 3 个盲区追问</div>
-        <div class="step-desc">AI 先静默偷看你的历史记录，再直接弹窗追问它看不清的跨平台习惯（零废话刷屏）。</div>
+        <div class="step-title">回答 3～4 个小问题</div>
+        <div class="step-desc">AI 会结合已有对话，问你几个它还不了解的使用习惯。</div>
       </div>
       <div class="step-card">
         <div class="step-num">STEP 03</div>
-        <div class="step-title">导出 PNG 上传钉钉问卷</div>
-        <div class="step-desc">收获 5 幕年终报告 + 900×1200 高清像素卡 PNG，上传钉钉参与全司物种统计与认亲！</div>
+        <div class="step-title">在回复里收报告和卡面</div>
+        <div class="step-desc">打开五幕年终报告，保存 900×1200 的 PNG。参加钉钉活动只需上传卡面。</div>
       </div>
     </div>
 
     <div class="grid-2">
       <div class="box highlight">
-        <h2>🚀 一键复制：给 AI 的极短触发 Prompt</h2>
-        <p class="desc">本 Prompt 自动指向当前站点的 <code>prompt.md</code>，后续更新规则或模版无需让大家重抄。</p>
+        <h2>🚀 发给 AI 的短 Prompt</h2>
+        <p class="desc">规则和模板都在链接里，复制后直接发送即可。</p>
         <pre class="prompt-pre" id="shortPrompt"></pre>
         <div class="btn-row">
           <button class="px-btn primary" id="btnCopyPrompt">📋 复制短 Prompt</button>
           <a class="px-btn" href="prompt.md" target="_blank">📄 查看 prompt.md</a>
-          <a class="px-btn" href="report-template.md" target="_blank">♪ 查看年终报告模版</a>
+          <a class="px-btn" href="report-template.md" target="_blank">♪ 查看年终报告模板</a>
         </div>
       </div>
 
       <div class="box">
-        <h2>🃏 兜底制卡台：粘贴 JSON 秒出 PNG</h2>
-        <p class="desc">如果你的 AI 没有直接生成 PNG 文件，只吐出了一段 JSON，贴进来立刻导出官方高清像素卡：</p>
+        <h2>🃏 备用制卡台</h2>
+        <p class="desc">只有当 AI 无法发送 PNG 时，才需要把它给的制卡 JSON 粘贴到这里。</p>
         <textarea id="jsonPaste" class="json-box" placeholder='粘贴 AI 输出的 {"nickname":"...","speciesId":"KING",...}'></textarea>
         <div class="btn-row">
           <button class="px-btn primary" id="btnRenderFromJson">⚡ 生成像素卡 PNG</button>
@@ -345,14 +345,12 @@
         if (window.location.protocol.startsWith('http')) {
           return new URL('prompt.md', window.location.href).href;
         }
-        return 'https://<你的用户名>.github.io/mbai-2026/prompt.md';
+        return 'https://onefav.github.io/mbai-2026/prompt.md';
       }
 
       function renderShortPrompt() {
         const url = getPromptUrl();
-        const text =
-`请访问 ${url}，严格按其中的规则与模版，结合你对我的历史记忆完成《2026 MBAI 人机年终报告》，并发挥你的多模态美术实力为我交付一张顶配 900×1200 像素风实体卡面 PNG 文件。
-请先静默初筛，只针对看不清的盲区直接弹窗（或用 3～4 道极简选择题）向我提问，绝不要提前剧透结果。`;
+        const text = `按链接生成并发我年终报告页和卡面PNG ${url}`;
         document.getElementById('shortPrompt').textContent = text;
       }
 
@@ -427,34 +425,26 @@
       }
 
       async function init() {
-        if (window.location.protocol.startsWith('http')) {
-          try {
-            const r = await fetch('data/species.json');
-            if (r.ok) DATA = await r.json();
-          } catch (_) {}
-        }
         renderShortPrompt();
-        if (DATA && DATA.meta && DATA.meta.dingtalkFormUrl) {
-          const btn = document.getElementById('btnDingtalkTop');
-          btn.href = DATA.meta.dingtalkFormUrl;
-          btn.style.display = 'inline-flex';
-        }
-        if (DATA) renderDex();
-
         document.getElementById('btnCopyPrompt').addEventListener('click', async () => {
           const txt = document.getElementById('shortPrompt').textContent;
           try {
             await navigator.clipboard.writeText(txt);
-            showToast('已复制 3 行短 Prompt，快发给你的 AI！');
           } catch (_) {
             const ta = document.createElement('textarea');
             ta.value = txt;
             document.body.appendChild(ta);
             ta.select();
-            document.execCommand('copy');
-            ta.remove();
-            showToast('已复制短 Prompt！');
+            let copied = false;
+            try { copied = document.execCommand('copy'); }
+            catch (_) { /* 手动复制 */ }
+            finally { ta.remove(); }
+            if (!copied) {
+              showToast('请手动选中上方短 Prompt 和链接复制');
+              return;
+            }
           }
+          showToast('已复制短 Prompt 和链接，发给你的 AI 吧！');
         });
 
         document.getElementById('btnRenderFromJson').addEventListener('click', () => {
@@ -467,6 +457,7 @@
           }
           try {
             const obj = JSON.parse(raw);
+            delete obj.report; // 年终报告不写入制卡链接
             const encoded = encodeBase64UrlUtf8(JSON.stringify(obj));
             window.location.href = `card.html#d=${encoded}`;
           } catch (err) {
@@ -475,10 +466,24 @@
         });
 
         document.getElementById('btnSpoiler').addEventListener('click', () => {
+          if (!DATA) return;
           revealHidden = !revealHidden;
           document.getElementById('btnSpoiler').textContent = revealHidden ? '🔒 重新隐藏剧透' : '👁️ 解锁隐藏款预览';
           renderDex();
         });
+
+        if (window.location.protocol.startsWith('http')) {
+          try {
+            const r = await fetch('data/species.json');
+            if (r.ok) DATA = await r.json();
+          } catch (_) {}
+        }
+        if (DATA && DATA.meta && DATA.meta.dingtalkFormUrl) {
+          const btn = document.getElementById('btnDingtalkTop');
+          btn.href = DATA.meta.dingtalkFormUrl;
+          btn.style.display = 'inline-flex';
+        }
+        if (DATA) renderDex();
       }
 
       init();
