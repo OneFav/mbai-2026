@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 209 59" role="img" aria-label="MBAI">
+  <defs>
+    <linearGradient id="ice" x2="0" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset=".50" stop-color="#e3fbff"/>
+      <stop offset=".51" stop-color="#b9faff"/>
+      <stop offset="1" stop-color="#53f4ff"/>
+    </linearGradient>
+    <g id="letters" fill-rule="evenodd">
+      <path d="M0 48V0H16V6H22V12H28V6H34V0H50V48H37V19H32V26H28V32H22V26H18V19H13V48Z"/>
+      <path transform="translate(57)" d="M0 0H39V4H44V9H48V20H43V26H48V39H44V44H39V48H0ZM14 10V19H33V10ZM14 29V38H34V29Z"/>
+      <path transform="translate(111)" d="M0 48V10H5V5H10V0H38V5H43V10H48V48H34V33H14V48ZM14 11V22H34V11Z"/>
+      <path transform="translate(165)" d="M0 0H38V11H26V37H38V48H0V37H12V11H0Z"/>
+    </g>
+    <pattern id="grain" width="1" height="2" patternUnits="userSpaceOnUse">
+      <path d="M0 0H1" stroke="#183c70" stroke-opacity=".16" stroke-width=".48"/>
+    </pattern>
+  </defs>
+  <g shape-rendering="crispEdges" transform="translate(2 1)">
+    <use href="#letters" fill="#17113c" x="4" y="9"/>
+    <use href="#letters" fill="#f42a89" x="3" y="6"/>
+    <use href="#letters" fill="#3046b1" x="1" y="5"/>
+    <use href="#letters" fill="#12c6dd" x="-2" y="3"/>
+    <use href="#letters" fill="url(#ice)"/>
+    <use href="#letters" fill="url(#grain)"/>
+  </g>
+</svg>

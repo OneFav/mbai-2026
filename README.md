@@ -1,8 +1,8 @@
 # MBAI · 2026 碳基人格观测计划
 
-> 给熟悉你的 Agent 发一句话，收一封写给你的 2026 年末来信。读到最后，拆开它送的专属像素人格卡。
+> 在你的 Agent 眼里，你是哪种人？把提示词发给它，领取你的 MBAI 人格卡和赛博朋克来临前的 AI 判词，另附一封年末来信。
 
-[活动首页](https://onefav.github.io/mbai-2026/) · [体验雪夜样信](https://onefav.github.io/mbai-2026/letter.html) · [Agent 指南](prompt.md) · [模板与字段](report-template.md)
+[活动首页](https://onefav.github.io/mbai-2026/) · [年末附信示例](https://onefav.github.io/mbai-2026/letter.html) · [Agent 指南](prompt.md) · [模板与字段](report-template.md)
 
 ## 写信与拆礼物
 
@@ -24,10 +24,11 @@ Agent 先根据已有的共同记忆写信，写完才切成 3～5 章，标题�
 
 ```text
 mbai-2026/
-├── index.html            # 雪夜首页，一键复制短提示词或体验虚构样信
-├── winter.css            # 首页排版、信封动画和横竖屏适配
-├── winter.js             # 提示词复制、星空、飘雪和小猫互动
-├── assets/winter-night*.webp  # 电脑和手机分别构图的雪夜插画
+├── index.html            # MBAI 首页，一键复制短提示词或浏览人格卡与判词示例
+├── city.css              # 赛博城市首页的排版、卡片与动效
+├── city.js               # 提示词复制、示例切换、完整样卡与动效开关
+├── assets/city*.webp     # 横屏、竖屏城市夜景
+├── assets/mbai.svg       # 首页像素字标
 ├── card.html             # 8-bit 像素风卡面渲染器（支持 3D 翻面卡背 + 一键导出 900×1200 PNG）
 ├── prompt.md             # 托管在公网给 Agent 直接读取的主控协议（依据现有对话判定物种，直接交付报告网页和 PNG）
 ├── characters.md         # 标准角色特征和 PNG 索引
@@ -72,7 +73,7 @@ git push -u origin main
 ### 3. 把一句话发给 Agent
 
 ```text
-按链接生成并发我年终报告页和卡面PNG https://onefav.github.io/mbai-2026/prompt.md
+按链接发我MBAI人格卡和AI判词 https://onefav.github.io/mbai-2026/prompt.md
 ```
 
 [活动首页](https://onefav.github.io/mbai-2026/)的复制按钮会自动使用当前站点地址。Agent 会先交付可直接打开的年末来信，卡图使用中性文件名，避免剧透。只有在 Agent 没有文件能力时，才需要使用[备用制卡台](https://onefav.github.io/mbai-2026/card.html)的「粘贴 JSON」功能。参加钉钉活动只需上传 PNG。

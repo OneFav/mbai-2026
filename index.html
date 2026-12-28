@@ -3,75 +3,106 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#070e46">
-  <meta name="description" content="给你常用的 AI 发一句话，收一封写给你的 2026 年末来信。读到最后，还有一份礼物。">
-  <title>MBAI 2026 · 一封年末来信</title>
-  <link rel="icon" type="image/png" href="assets/heart.png">
-  <link rel="stylesheet" href="winter.css">
-  <script defer src="winter.js"></script>
+  <meta name="theme-color" content="#040524">
+  <meta name="description" content="在你的 Agent 眼里，你是哪种人？让它回顾这一年的对话，为你选一张 MBAI 人格卡，写下赛博朋克来临前的 AI 判词。">
+  <title>MBAI 2026 · 赛博朋克来临前的 AI 判词</title>
+  <link rel="icon" href="assets/characters/14-ojbk.png">
+  <link rel="stylesheet" href="city.css">
+  <script defer src="data/species.js?v=4"></script>
+  <script defer src="card-renderer.js?v=5"></script>
+  <script defer src="city.js"></script>
 </head>
 <body>
-  <div class="night">
-    <picture aria-hidden="true">
-      <source media="(max-aspect-ratio: 4/5)" srcset="assets/winter-night-mobile.webp">
-      <img id="town" src="assets/winter-night.webp" alt="" fetchpriority="high">
+  <div class="city">
+    <picture class="skyline" aria-hidden="true">
+      <source media="(max-aspect-ratio: 9/10)" srcset="assets/city-mobile.webp">
+      <img src="assets/city.webp" alt="" fetchpriority="high">
     </picture>
-    <canvas id="sky" aria-hidden="true"></canvas>
-
+    <canvas aria-hidden="true" id="rain"></canvas>
     <header>
       <div class="signature">
-        <img class="zbar" src="assets/zbar-white.png" width="108" height="44" alt="Zbar">
-        <i></i>
-        <img class="pixel" src="assets/wordmark.png" width="49" height="7" alt="MBAI 2026">
+        <img src="assets/zbar-white.png" width="108" height="44" alt="Zbar">
+        <span>碳基人格观测计划</span>
       </div>
-      <button type="button" id="motion" aria-pressed="true" aria-label="飘雪动效" hidden>
-        <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 1v22M9 3l3 3 3-3M9 21l3-3 3 3M2.47 6.5l19.06 11M2.7 10.1l4.1-1.1-1.1-4.1M21.3 13.9 17.2 15l1.1 4.1M2.47 17.5l19.06-11M5.7 19.1 6.8 15l-4.1-1.1M18.3 4.9 17.2 9l4.1 1.1"/>
-        </svg>
-        飘雪<span></span>
+      <button id="motion" type="button" aria-label="城市动效" aria-pressed="true" hidden>
+        <i class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></i>动效<span></span>
       </button>
     </header>
-
     <main>
-      <a class="mail" href="letter.html" aria-label="打开雪夜样信" tabindex="-1">
-        <span class="flying">
-          <i class="wing left"></i><i class="wing right"></i><i class="envelope"></i>
-        </span>
-        <i class="spark one"></i><i class="spark two"></i>
-        <i class="spark three"></i><i class="spark four"></i>
-      </a>
-      <h1>一封年末来信</h1>
-      <p id="invitation">把提示词发给你常用的 AI，<br>看看它眼中的这一年。</p>
-      <div class="actions">
-        <button id="btnCopyPrompt" type="button" aria-describedby="invitation" hidden>
-          <span class="gold">
-            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="currentColor">
+      <section class="intro">
+        <h1>
+          <span class="title">
+            <img src="assets/mbai.svg" width="209" height="59" alt="MBAI">
+            <span class="year">2026</span>
+          </span>
+          <span class="tagline">赛博朋克来临前的 <b>AI 判词</b></span>
+        </h1>
+        <p id="invitation">在你的 Agent 眼里，你是哪种人？<br>把提示词发给它，领取你的专属人格卡。</p>
+        <div class="actions">
+          <button id="btnCopyPrompt" type="button" aria-describedby="invitation" hidden>
+            <svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true" fill="currentColor">
               <path class="pages" fill-rule="evenodd" d="M2 1h14v4h-2V3H4v13h2v2H2zM8 6h10v2h2v2h2v13H8zm2 2v13h10V12h-4V8z"/>
-              <path class="tick" d="M1 12h3v3h3v3h3v-3h3v-3h3V9h3V6h3V3h-4v3h-3v3h-3v3H9v2H7v-2H5v-2H1z"/>
+              <path class="tick" d="M1 11h4v3h3v3h2v-3h3v-3h3V8h3V5h4v4h-3v3h-3v3h-3v3h-3v3H7v-3H4v-3H1z"/>
             </svg>
             <span id="label">复制提示词</span>
-          </span>
-        </button>
-        <a class="sample" href="letter.html">
-          <svg width="21" height="19" viewBox="0 0 22 20" fill="currentColor" aria-hidden="true">
-            <path fill-rule="evenodd" d="M0 2h2V0h7v2h4V0h7v2h2v15h-8v2H8v-2H0zm2 0v13h6v1h2V4H8V2zm10 2v12h2v-1h6V2h-6v2z"/>
-          </svg>
-          先读一封样信
-          <svg width="8" height="14" viewBox="0 0 8 14" fill="currentColor" aria-hidden="true">
-            <path d="M0 0h2v2h2v2h2v2h2v2H6v2H4v2H2v2H0v-3h2V9h2V5H2V3H0z"/>
-          </svg>
-        </a>
-      </div>
-      <p class="sr" role="status" id="notice"></p>
-      <noscript><p class="manual">复制下面这句话和链接，发给你常用的 AI。<br>按链接生成并发我年终报告页和卡面PNG https://onefav.github.io/mbai-2026/prompt.md</p></noscript>
+          </button>
+          <button id="preview" type="button" class="link" aria-haspopup="dialog" hidden>查看完整样卡
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 14 14 2M3 2h11v11" stroke="currentColor" fill="none" stroke-width="2"/></svg>
+          </button>
+        </div>
+        <p id="notice" role="status" class="sr"></p>
+        <noscript><p class="manual">把下面这句话连同链接发给你的 Agent。<br>按链接发我MBAI人格卡和AI判词 https://onefav.github.io/mbai-2026/prompt.md</p></noscript>
+      </section>
+      <section class="examples" aria-label="人格卡和 AI 判词示例" aria-roledescription="轮播">
+        <div class="stack">
+          <span class="spare violet" aria-hidden="true"></span>
+          <span class="spare pink" aria-hidden="true"></span>
+          <button type="button" class="card" aria-haspopup="dialog" aria-label="查看当前人格样卡大图">
+            <span class="face">
+              <span class="card-top">
+                <svg width="23" height="18" viewBox="0 0 11 8" fill="currentColor" aria-hidden="true">
+                  <path fill-rule="evenodd" d="M2 0h1v1h1v1h3V1h1V0h1v1H8v1h1v1h1v1h1v3h-1V5H9v2H8v1H6V7h2V6H3v1h2v1H3V7H2V5H1v2H0V4h1V3h1V2h1V1H2zM3 3v1h1V3zm4 0v1h1V3z"/>
+                </svg>
+                <span>MBAI</span><span class="serial">NO.14</span>
+                <span class="badge">人格样卡</span>
+              </span>
+              <span class="art">
+                <span class="rings"></span>
+                <span class="grid"></span>
+                <img id="avatar" width="768" height="768" alt="" src="assets/characters/14-ojbk.png">
+                <span class="laser"></span>
+              </span>
+              <span class="identity"><strong>OJBK</strong><span class="species">无所谓人</span></span>
+              <span class="ruling"><span class="ruling-header">AI 判词</span>
+                <span id="verdict">我改了三百行代码，你只读了「全部接受」四个字。</span>
+              </span>
+              <span class="card-foot" aria-hidden="true"><i></i><img src="assets/zbar-white.png" width="108" height="44" alt=""></span>
+            </span>
+          </button>
+        </div>
+        <div class="switcher" hidden>
+          <button type="button" aria-label="上一张样卡" id="prev"><i></i></button>
+          <span id="steps" aria-hidden="true"></span>
+          <button type="button" aria-label="下一张样卡" id="next"><i></i></button>
+        </div>
+        <span class="sr" id="current" aria-live="polite"></span>
+      </section>
     </main>
-    <dialog aria-labelledby="manual-title">
+    <dialog id="manual" aria-labelledby="manual-title">
       <form method="dialog">
         <h2 id="manual-title">手动复制提示词</h2>
-        <p>浏览器没有允许自动复制。请把整句话连同链接一起复制给你的 AI。</p>
+        <p>浏览器没有允许自动复制。请把下面这句话和链接一起复制给你的 Agent。</p>
         <textarea id="shortPrompt" aria-label="提示词和链接" readonly rows="3"></textarea>
         <button>知道了</button>
       </form>
+    </dialog>
+    <dialog id="full" aria-label="完整人格样卡">
+      <form method="dialog"><button aria-label="关闭样卡" autofocus>×</button></form>
+      <canvas id="original" width="900" height="1200" role="img" aria-label="人格样卡正面"></canvas>
+      <div class="extra">
+        <button type="button" id="flip">翻到卡背</button>
+        <a href="letter.html">年末附信示例 ↗</a>
+      </div>
     </dialog>
   </div>
 </body>
