@@ -6,10 +6,10 @@
   const status = document.querySelector('#notice');
   const original = message.cloneNode(true);
   const manual = document.querySelector('#manual');
-  const url = /^https?:$/.test(location.protocol)
-    ? new URL('prompt.md', location.href).href
-    : 'https://onefav.github.io/mbai-2026/prompt.md';
-  prompt.value = '按链接发我MBAI人格卡和AI判词 ' + url;
+  if (/^https?:$/.test(location.protocol)) {
+    document.querySelector('#promptUrl').textContent = new URL('prompt.md', location.href).href;
+  }
+  prompt.value = document.querySelector('#promptPreview').textContent;
   let copiedTimer;
   let celebrate = () => {};
 

@@ -7,10 +7,10 @@
   <meta name="description" content="在你的 Agent 眼里，你是哪种人？让它回顾这一年的对话，为你选一张 MBAI 人格卡，写下赛博朋克来临前的 AI 判词。">
   <title>MBAI 2026 · 赛博朋克来临前的 AI 判词</title>
   <link rel="icon" href="assets/characters/14-ojbk.png">
-  <link rel="stylesheet" href="city.css">
+  <link rel="stylesheet" href="city.css?v=2">
   <script defer src="data/species.js?v=4"></script>
   <script defer src="card-renderer.js?v=5"></script>
-  <script defer src="city.js"></script>
+  <script defer src="city.js?v=2"></script>
 </head>
 <body>
   <div class="city">
@@ -38,8 +38,9 @@
           <span class="tagline">赛博朋克来临前的 <b>AI 判词</b></span>
         </h1>
         <p id="invitation">在你的 Agent 眼里，你是哪种人？<br>把提示词发给它，领取你的专属人格卡。</p>
+        <p id="promptPreview">按链接发我MBAI人格卡和AI判词 <span id="promptUrl">https://onefav.github.io/mbai-2026/prompt.md</span></p>
         <div class="actions">
-          <button id="btnCopyPrompt" type="button" aria-describedby="invitation" hidden>
+          <button id="btnCopyPrompt" type="button" aria-describedby="promptPreview" hidden>
             <svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true" fill="currentColor">
               <path class="pages" fill-rule="evenodd" d="M2 1h14v4h-2V3H4v13h2v2H2zM8 6h10v2h2v2h2v13H8zm2 2v13h10V12h-4V8z"/>
               <path class="tick" d="M1 11h4v3h3v3h2v-3h3v-3h3V8h3V5h4v4h-3v3h-3v3h-3v3h-3v3H7v-3H4v-3H1z"/>
@@ -51,7 +52,6 @@
           </button>
         </div>
         <p id="notice" role="status" class="sr"></p>
-        <noscript><p class="manual">把下面这句话连同链接发给你的 Agent。<br>按链接发我MBAI人格卡和AI判词 https://onefav.github.io/mbai-2026/prompt.md</p></noscript>
       </section>
       <section class="examples" aria-label="人格卡和 AI 判词示例" aria-roledescription="轮播">
         <div class="stack">
