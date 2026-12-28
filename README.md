@@ -24,7 +24,10 @@ Agent 先根据已有的共同记忆写信，写完才切成 3～5 章，标题�
 
 ```text
 mbai-2026/
-├── index.html            # 活动首页：一键复制短 Prompt + JSON 兜底制卡台 + 20 物种图鉴墙
+├── index.html            # 雪夜首页，一键复制短提示词或体验虚构样信
+├── winter.css            # 首页排版、信封动画和横竖屏适配
+├── winter.js             # 提示词复制、星空、飘雪和小猫互动
+├── assets/winter-night*.webp  # 电脑和手机分别构图的雪夜插画
 ├── card.html             # 8-bit 像素风卡面渲染器（支持 3D 翻面卡背 + 一键导出 900×1200 PNG）
 ├── prompt.md             # 托管在公网给 Agent 直接读取的主控协议（依据现有对话判定物种，直接交付报告网页和 PNG）
 ├── characters.md         # 标准角色特征和 PNG 索引
@@ -72,7 +75,7 @@ git push -u origin main
 按链接生成并发我年终报告页和卡面PNG https://onefav.github.io/mbai-2026/prompt.md
 ```
 
-[活动首页](https://onefav.github.io/mbai-2026/)的复制按钮会自动使用当前站点地址。Agent 会先交付可直接打开的年末来信，卡图使用中性文件名，避免剧透。只有在 Agent 没有文件能力时，才需要使用备用制卡台。参加钉钉活动只需上传 PNG。
+[活动首页](https://onefav.github.io/mbai-2026/)的复制按钮会自动使用当前站点地址。Agent 会先交付可直接打开的年末来信，卡图使用中性文件名，避免剧透。只有在 Agent 没有文件能力时，才需要使用[备用制卡台](https://onefav.github.io/mbai-2026/card.html)的「粘贴 JSON」功能。参加钉钉活动只需上传 PNG。
 
 ---
 
