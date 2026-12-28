@@ -6,3 +6,7 @@ __pycache__/
 mbai_payload.json
 MBAI_2026_*.png
 MBAI_2026_*.html
+
+# Private letter artwork
+background.*
+scene.*

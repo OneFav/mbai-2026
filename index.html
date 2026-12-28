@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MBAI · 2026 碳基人格观测计划</title>
+  <title>MBAI 2026 · 年末来信与人格卡</title>
   <style>
     :root {
       --bg: #0a0d1a;
@@ -99,6 +99,7 @@
       line-height: 1.6;
     }
 
+    .letter-link { color: #ffdfa3 !important; border-color: #eab776 !important; }
     .prompt-pre {
       background: #060913;
       border: 3px solid var(--border);
@@ -263,10 +264,10 @@
 <body>
   <div class="container">
     <div class="hero">
-      <div class="hero-tag">2026 YEAR-END EVENT // AI-FILLED PERSONALITY PROTOCOL</div>
+      <div class="hero-tag">MBAI 2026  /  YEAR-END LETTER</div>
       <h1>MBAI · 2026 碳基物种观测计划</h1>
       <p class="subtitle">
-        把下面这句话发给你常用的 AI。它会根据你们聊过的内容，直接送上<strong>《2026 人机年终报告》网页</strong>和<strong>专属像素物种卡 PNG</strong>。
+        把下面这句话发给你常用的 AI。它会根据你们聊过的事，写一封<strong>只给你的年末来信</strong>。读到最后，还有一份礼物。
       </p>
     </div>
 
@@ -278,8 +279,8 @@
       </div>
       <div class="step-card">
         <div class="step-num">STEP 02</div>
-        <div class="step-title">在回复里收报告和卡面</div>
-        <div class="step-desc">打开五幕年终报告，保存 900×1200 的 PNG。参加钉钉活动只需上传卡面。</div>
+        <div class="step-title">读完信，再拆礼物</div>
+        <div class="step-desc">在回复里打开信件。翻到落款后拆开礼盒，翻看卡牌，保存 900×1200 的 PNG。</div>
       </div>
     </div>
 
@@ -290,8 +291,9 @@
         <pre class="prompt-pre" id="shortPrompt"></pre>
         <div class="btn-row">
           <button class="px-btn primary" id="btnCopyPrompt">📋 复制短 Prompt</button>
+          <a class="px-btn letter-link" href="letter.html">✉ 体验雪夜样信</a>
           <a class="px-btn" href="prompt.md" target="_blank">📄 查看 prompt.md</a>
-          <a class="px-btn" href="report-template.md" target="_blank">♪ 查看年终报告模板</a>
+          <a class="px-btn" href="report-template.md" target="_blank">信件制作说明</a>
         </div>
       </div>
 
@@ -319,6 +321,7 @@
   <div class="toast" id="toast">已复制！快发给你的主力 AI 吧</div>
 
   <script src="data/species.js?v=3"></script>
+  <script src="card-fields.js"></script>
   <script>
     (function () {
       let DATA = window.MBAI_DATA || null;
@@ -460,8 +463,8 @@
           }
           try {
             const obj = JSON.parse(raw);
-            delete obj.report; // 年终报告不写入制卡链接
-            const {customArt, ...cardFields} = obj;
+            const cardFields = shareableCardFields(obj);
+            const customArt = obj.customArt;
             const encoded = encodeBase64UrlUtf8(JSON.stringify(cardFields));
             let slot = '';
             if (customArt) {

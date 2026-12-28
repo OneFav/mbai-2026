@@ -1,6 +1,14 @@
 # MBAI · 2026 碳基人格观测计划
 
-> 把一句话连同链接发给能读网页、生成文件的 Agent，它会根据已有对话和可用记忆，在同一条回复中直接交付《2026 人机年终报告》网页与可单独下载的 900×1200 像素物种卡 PNG。
+> 给熟悉你的 Agent 发一句话，收一封写给你的 2026 年末来信。读到最后，拆开它送的专属像素人格卡。
+
+[活动首页](https://onefav.github.io/mbai-2026/) · [体验雪夜样信](https://onefav.github.io/mbai-2026/letter.html) · [Agent 指南](prompt.md) · [模板与字段](report-template.md)
+
+## 写信与拆礼物
+
+Agent 先根据已有的共同记忆写信，写完才切成 3～5 章，标题、语气、篇幅和内容完全自由。鼓励选择更适合收信人的场景或全新设计。雪夜、信封、邮票和礼物盒是一套可直接离线运行的默认方案。公开预览只用虚构故事。
+
+署名之后才出现礼盒，主动拆开后才能看到角色、赠言、翻面与保存按钮。成品 HTML 内嵌图片和制卡代码。正文、赠言、背景图和原图都不会写进备用制卡链接。
 
 ## 官方角色与专属场景
 
@@ -20,11 +28,15 @@ mbai-2026/
 ├── card.html             # 8-bit 像素风卡面渲染器（支持 3D 翻面卡背 + 一键导出 900×1200 PNG）
 ├── prompt.md             # 托管在公网给 Agent 直接读取的主控协议（依据现有对话判定物种，直接交付报告网页和 PNG）
 ├── characters.md         # 标准角色特征和 PNG 索引
-├── report-template.md    # 网易云音乐风格《2026 人机年终报告》模版（含无记忆/无时间戳诚实兜底规则）
+├── letter.html           # 便携式雪夜模板兼虚构样信，内含卡牌数据和渲染器
+├── report-template.md    # 章节、赠言、主题和交付说明
+├── card-renderer.js      # 预览页和信件复用的画卡代码
+├── card-fields.js        # 只保留允许写入制卡链接的字段
+├── sync_letter.py        # 同步物种数据与模板内的画卡代码
 ├── render_card.py        # 一次生成 PNG 和内嵌同一张卡的独立 HTML 报告
 ├── data/
 │   ├── species.json      # 单一数据源：20 张牌组（16 常见 + 4 隐藏）、像素精灵、10 组相爱相杀、4 枚印章
-│   └── species.js        # 离线/本地双击兼容脚本（修改 species.json 后重新同步即可）
+│   └── species.js        # 离线/本地双击兼容脚本（运行 python3 sync_letter.py 同步）
 ├── assets/characters/    # 每个角色的独立透明立绘
 ├── assets/roster.png     # 20 人全员图鉴，含隐藏款
 └── assets/frames/        # 可选自定义 PNG 卡框底图槽位（留空则自动用内置 8-bit 像素框）
@@ -39,10 +51,8 @@ mbai-2026/
 ```json
 "dingtalkFormUrl": "https://你的钉钉问卷链接"
 ```
-然后运行一行命令同步 `data/species.js`：
-```bash
-python3 -c "import json; d=json.load(open('data/species.json')); open('data/species.js','w').write('window.MBAI_DATA = '+json.dumps(d,ensure_ascii=False,indent=2)+';\n')"
-```
+修改了 `data/species.json` 或 `card-renderer.js` 后，运行 `python3 sync_letter.py`。该命令同步离线脚本和 `letter.html` 中标注为 CATALOG、CANVAS 的两个内嵌区块，保留其他设计与示例信件。
+
 > 钉钉活动只需保留卡面 PNG 上传入口，物种和印章已印在卡面上。
 
 ### 2. 推送到公开 GitHub 仓库并开启 GitHub Pages
@@ -61,7 +71,7 @@ git push -u origin main
 按链接生成并发我年终报告页和卡面PNG https://onefav.github.io/mbai-2026/prompt.md
 ```
 
-[活动首页](https://onefav.github.io/mbai-2026/)的复制按钮会自动使用当前站点地址。Agent 在对话中返回可直接打开的作品或 HTML 文件，并附上 PNG 原图。只有在 Agent 没有文件能力时，才需要使用备用制卡台。参加钉钉活动只需上传 PNG。
+[活动首页](https://onefav.github.io/mbai-2026/)的复制按钮会自动使用当前站点地址。Agent 会先交付可直接打开的年末来信，卡图使用中性文件名，避免剧透。只有在 Agent 没有文件能力时，才需要使用备用制卡台。参加钉钉活动只需上传 PNG。
 
 ---
 
@@ -73,10 +83,13 @@ git push -u origin main
   python3 render_card.py --species KING --stamp ATM-er --out MBAI_2026_KING.png
   ```
 
-- **同时生成两份成品**。按 `prompt.md` 填写 `mbai_payload.json`，其中 `report` 应按 `report-template.md` 的顺序包含五段正文。安装 Pillow 并确保有中文字体，运行以下命令。
+- **同时生成两份成品**。按 [制作说明](report-template.md) 在本地创建 `mbai_payload.json`。可选参数 `--background background.jpg` 控制信件背景，`--art scene.png` 控制卡牌场景。需要 Pillow 和中文字体。
 
   ```bash
-  python3 render_card.py --json mbai_payload.json --report-out MBAI_2026_report.html
+  python3 render_card.py --json mbai_payload.json --report-out MBAI_2026_letter.html --out MBAI_2026_card.png
   ```
 
-  将生成的 HTML 和 PNG 分别附在同一条回复里。HTML 内嵌原图，可离线阅读。请勿将用户的个人数据、报告或卡面提交到公开仓库。
+- **无需 Python 的模板**。直接在 `letter.html` 的副本里替换 `mbai-letter` 标签中的整段 JSON，详情见 [制作说明](report-template.md)。无需在网站上上传任何私人内容。
+- **回归测试**。在项目根目录运行 `python3 -m unittest discover -s tests`，检查分章、数据转义、离线资源和模板同步。
+
+请勿将个人数据、私信、专属背景和卡面提交到公开仓库。

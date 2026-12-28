@@ -1,0 +1,88 @@
+import base64
+import io
+import json
+import unittest
+from pathlib import Path
+
+from PIL import Image
+
+import render_card as renderer
+
+
+ROOT = Path(__file__).resolve().parents[1]
+TEMPLATE = (ROOT / "letter.html").read_text(encoding="utf-8")
+DATA = json.loads((ROOT / "data/species.json").read_text(encoding="utf-8"))
+
+
+def extract(html, name="mbai-letter"):
+    tag = f'<script type="application/json" id="{name}">'
+    return json.loads(html.split(tag, 1)[1].split("</script>", 1)[0])
+
+
+def payload(count=3):
+    return {
+        "nickname": "旅行者",
+        "sender": "邮差",
+        "speciesId": "Bird",
+        "report": [{"title": str(i), "body": f"信纸 {i}\n\n第二段"} for i in range(count)],
+    }
+
+
+class LetterTest(unittest.TestCase):
+    def test_template_is_portable_and_current(self):
+        self.assertEqual(extract(TEMPLATE, "mbai-species"), DATA)
+        self.assertIn((ROOT / "card-renderer.js").read_text(encoding="utf-8").strip(), TEMPLATE)
+        self.assertNotRegex(TEMPLATE, r'<script[^>]+src=|(?:src|href)="(?:https?:|file:)')
+        sample = extract(TEMPLATE)
+        self.assertTrue(sample["demo"])
+        renderer.prepare_letter(sample, DATA)
+
+    def test_all_lengths_and_original_image(self):
+        picture = (ROOT / "assets/characters/03-bird.png").read_bytes()
+        for n in (3, 4, 5):
+            with self.subTest(chapters=n):
+                p = payload(n)
+                p.update(giftNote="题外话", inscription="平安", demo=True, rawConversation="PRIVATE_TEST")
+                letter = renderer.prepare_letter(p, DATA)
+                html = renderer.render_report(letter, TEMPLATE, picture)
+                result = extract(html)
+                self.assertEqual(result["report"], p["report"])
+                self.assertEqual(result["inscription"], p["inscription"])
+                self.assertEqual(result["giftNote"], p["giftNote"])
+                self.assertEqual(base64.b64decode(result["frontPng"].split(",")[1]), picture)
+                self.assertNotIn("demo", result)
+                self.assertNotIn("PRIVATE_TEST", html)
+                self.assertNotIn(extract(TEMPLATE)["report"][0]["body"], html)
+
+    def test_data_cannot_end_the_json_script(self):
+        value = '</script><script>alert("x")</script> & "礼物"'
+        p = payload()
+        p["report"][0].update(title=value, body=value)
+        p["nickname"] = value
+        html = renderer.render_report(renderer.prepare_letter(p, DATA), TEMPLATE, b"png")
+        self.assertNotIn(value, html)
+        self.assertEqual(extract(html)["report"][0]["body"], value)
+        self.assertEqual(extract(html)["nickname"], value)
+
+    def test_invalid_letter(self):
+        for p in (payload(2), payload(6), dict(payload(), date="2026-02-31"),
+                  dict(payload(), speciesId="?"), dict(payload(), sender=13)):
+            with self.assertRaises(ValueError):
+                renderer.prepare_letter(p, DATA)
+        for key in ("title", "body"):
+            p = payload()
+            p["report"][1][key] = "  "
+            with self.assertRaises(ValueError):
+                renderer.prepare_letter(p, DATA)
+
+    def test_custom_background(self):
+        file = ROOT / "assets/characters/03-bird.png"
+        data_uri = renderer.background_image(file)
+        self.assertTrue(data_uri.startswith("data:image/jpeg;base64,"))
+        with Image.open(io.BytesIO(base64.b64decode(data_uri.split(",")[1]))) as bg:
+            self.assertEqual(bg.size, (768, 768))
+        self.assertNotIn(str(file), data_uri)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -13,11 +13,11 @@ import io
 import json
 import os
 import sys
-from html import escape
+from datetime import date
 from pathlib import Path
 
 try:
-    from PIL import Image, ImageDraw, ImageFont
+    from PIL import Image, ImageDraw, ImageFont, ImageOps
 except ImportError:
     print(
         "[MBAI] 未检测到 Pillow 库。请先运行 `pip install pillow`，"
@@ -370,7 +370,7 @@ def render_front(data: dict, payload: dict, base_dir: Path, cjk_path, mono_path,
         draw_pixel_box(draw, 75, 361, 354, 41, (21,15,33,219), notch=4)
         label(252, 381, "@"+str(payload["nickname"]), 23, 338, paper, "center")
     draw.rectangle((45,105,854,419), outline=border, width=3)
-    label(450, 456, f"“{sp['quote']}”", 35, 790, paper, "center", True)
+    label(450, 456, f"“{payload.get('cardQuote') or sp['quote']}”", 35, 790, paper, "center", True)
     for y in (489,753,1106):
         rect(49,y,802,2,hex_to_rgba(border,120))
 
@@ -437,66 +437,79 @@ def render_front(data: dict, payload: dict, base_dir: Path, cjk_path, mono_path,
 
 
 
-REPORT_TITLES = ("年度主旋律", "出没时刻", "对话回放", "高光与翻车", "碳硅年度账单")
+LETTER_TAG = '<script type="application/json" id="mbai-letter">'
 
 
-def render_report(payload, sp, theme, png_path):
-    """Build an offline report. All personal text stays in escaped HTML text nodes."""
-    nickname = escape(str(payload.get("nickname") or "碳基打工人"))
-    title = escape(str(payload.get("yearKeyword") or REPORT_TITLES[0]))
-    tracks = "".join(
-        f'<section><span>{i:02}</span><div><h2>{heading}</h2><p>{escape(body.strip())}</p></div></section>'
-        for i, (heading, body) in enumerate(zip(REPORT_TITLES[1:], payload["report"][1:]), 2)
-    )
-    card = "data:image/png;base64," + base64.b64encode(png_path.read_bytes()).decode("ascii")
-    species = escape(f"{sp['id']} · {sp['name']}")
-    return f"""<!doctype html>
-<html lang="zh-CN">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{nickname}的 2026 人机年终报告</title>
-<style>
-*{{box-sizing:border-box}}
-body{{margin:0;background:{theme['panel']};color:{theme['text']};--ink:{theme['accent']};--tone:{theme['accent2']};
- font:17px/1.85 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}}
-main{{max-width:940px;margin:auto;padding:0 clamp(20px,5vw,54px) 60px}}
-header,footer{{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
- padding:24px 0;font:bold 13px/1.5 monospace;letter-spacing:.08em}}
-a{{color:var(--ink);text-underline-offset:5px}}
-article{{position:relative;isolation:isolate;overflow:hidden;background:var(--ink);color:#090b16;
- padding:clamp(22px,5vw,48px);box-shadow:6px 6px var(--tone);margin-bottom:28px}}
-article div{{width:62%}}
-article:after{{content:"";position:absolute;z-index:-1;top:50%;right:-16%;transform:translateY(-50%);
- width:50%;aspect-ratio:1;border-radius:50%;box-shadow:-7px 9px #0003;
- background:radial-gradient(circle,#0b0b13 2%,var(--tone) 2% 18%,#080812 18% 20%,transparent 20%),
- conic-gradient(transparent,#ffffff36 16%,transparent 24% 50%,#ffffff30 64%,transparent 74%),
- repeating-radial-gradient(#101019 0 3px,#30303a 3px 4px)}}
-h1{{font-size:clamp(38px,7vw,76px);line-height:1.1;letter-spacing:-.04em;margin:22px 0}}
-small,span{{font:bold 14px/1.5 monospace;letter-spacing:.06em}}
-section{{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(16px,4vw,42px);
- padding:32px 0;border-bottom:1px dashed #ffffff45;break-inside:avoid}}
-span{{color:var(--tone);font-size:22px}}
-h2{{font-size:clamp(22px,3.5vw,30px);line-height:1.35;margin:0;color:var(--ink)}}
-p{{white-space:pre-line;margin:12px 0 0}}
-figure{{margin:38px auto 0;text-align:center}}
-img{{display:block;width:100%;max-width:520px;height:auto;margin:20px auto}}
-.save{{display:inline-block;text-decoration:none;background:var(--ink);color:#090b16;
- padding:10px 24px;box-shadow:4px 4px var(--tone);font-weight:bold}}
-@media(max-width:620px){{body{{font-size:16px}}article div{{width:auto}}article:after{{width:110px;top:0;right:-34px}}
-article small{{display:block;max-width:80%}}section{{padding:24px 0}}}}
-</style>
-<main id="top">
-<header><b>MBAI / 2026 人机年终报告</b><a href="#card">查看物种卡 ↓</a></header>
-<article><div><small>01 / 05　{nickname}的年度主旋律</small>
-<h1>{title}</h1><p>{escape(payload['report'][0].strip())}</p></div></article>
-{tracks}
-<figure id="card"><small>2026 / 年度物种</small><h2>{species}</h2>
-<img width="900" height="1200" src="{card}" alt="{nickname}的 {species} 像素卡">
-<a class="save" download="{escape(png_path.name)}" href="{card}">保存卡面 PNG ↓</a></figure>
-<footer><b>MBAI · 2026</b><a href="#top">回到开头 ↑</a></footer>
-</main>
-</html>
-"""
+def prepare_letter(payload, data):
+    """Keep the letter free-form. Only the number of pages and the field types matter."""
+    chapters = payload.get("report")
+    if not isinstance(chapters, list) or not 3 <= len(chapters) <= 5:
+        raise ValueError("report 需要 3～5 个章节，先写完整封信，再分章。")
+    if not any(sp["id"] == payload.get("speciesId") for sp in data["species"]):
+        raise ValueError("speciesId 必须与 data/species.json 中的物种代号一致。")
+    pages = []
+    for i, chapter in enumerate(chapters, 1):
+        # Accept old arrays of plain text without reintroducing prescribed section titles.
+        if isinstance(chapter, str):
+            chapter = {"title": f"第 {i} 页", "body": chapter}
+        if not isinstance(chapter, dict) or not all(
+            isinstance(chapter.get(key), str) and chapter[key].strip()
+            for key in ("title", "body")
+        ):
+            raise ValueError(f"第 {i} 章需要非空的 title 与 body 字符串。")
+        page = {key: chapter[key].strip() for key in ("title", "body")}
+        if isinstance(chapter.get("highlight"), str):
+            page["highlight"] = chapter["highlight"].strip()
+        pages.append(page)
+
+    # No source transcripts, local paths, inline demo fields or unrelated keys in the HTML.
+    result = {"report": pages, "speciesId": payload["speciesId"]}
+    for key in ("nickname", "sender", "date", "giftNote", "inscription", "background"):
+        value = payload.get(key)
+        if value is not None and not isinstance(value, str):
+            raise ValueError(f"{key} 应为字符串。")
+        if value and value.strip():
+            result[key] = value.strip()
+    if result.get("date"):
+        try:
+            result["date"] = date.fromisoformat(result["date"]).isoformat()
+        except ValueError as error:
+            raise ValueError("date 应为有效的 YYYY-MM-DD 日期，可省略。") from error
+    if "snow" in payload:
+        if not isinstance(payload["snow"], bool):
+            raise ValueError("snow 应为 true 或 false。")
+        result["snow"] = payload["snow"]
+    result.setdefault("nickname", "碳基旅人")
+    result.setdefault("sender", "你的 AI 搭档")
+    result.setdefault("date", date.today().isoformat())
+    return result
+
+
+def background_image(source):
+    """Accept only offline raster artwork, and strip metadata before sharing."""
+    if isinstance(source, str) and source.startswith("data:image/"):
+        header, _, content = source.partition(",")
+        if header not in ("data:image/png;base64", "data:image/webp;base64", "data:image/jpeg;base64"):
+            raise ValueError("background 请使用 PNG、WebP 或 JPEG 的 Base64 图片数据。")
+        source = io.BytesIO(base64.b64decode(content, validate=True))
+    with Image.open(source) as image:
+        picture = ImageOps.exif_transpose(image).convert("RGB")
+        picture.thumbnail((2400, 2400), Image.LANCZOS)
+        output = io.BytesIO()
+        picture.save(output, "JPEG", quality=92, optimize=True)
+        return "data:image/jpeg;base64," + base64.b64encode(output.getvalue()).decode("ascii")
+
+
+def render_report(letter, template, front_png):
+    """Insert data once. All displayed strings use textContent, never raw HTML."""
+    before, tag, rest = template.partition(LETTER_TAG)
+    _, end, after = rest.partition("</script>")
+    if not tag or not end or LETTER_TAG in after:
+        raise ValueError("模板缺少唯一的 mbai-letter 数据块，请检查 letter.html。")
+    front = "data:image/png;base64," + base64.b64encode(front_png).decode("ascii")
+    text = json.dumps({**letter, "frontPng": front}, ensure_ascii=False, allow_nan=False)
+    text = text.replace("<", r"\u003c").replace(">", r"\u003e").replace("&", r"\u0026")
+    return before + tag + "\n" + text + "\n" + end + after
 
 
 def main():
@@ -510,7 +523,10 @@ def main():
     parser.add_argument("--art-nearest", action="store_true", help="对专属像素立绘强制使用最近邻像素缩放")
     parser.add_argument("--font", default="", help="手动指定中文字体路径")
     parser.add_argument("--out", default="", help="输出 PNG 路径")
-    parser.add_argument("--report-out", help="同时输出单文件 HTML，要求 JSON 的 report 含五段正文")
+    parser.add_argument("--report-out", help="同时输出单文件 HTML，要求 report 含 3～5 个自拟标题的章节")
+    parser.add_argument("--template", type=Path, default=Path(__file__).with_name("letter.html"),
+                        help="年末来信 HTML 模板，默认使用脚本同目录下的 letter.html")
+    parser.add_argument("--background", help="可选的整封信背景图，区别于卡面横幅 --art")
     args = parser.parse_args()
 
     script_dir = Path(__file__).resolve().parent
@@ -548,16 +564,32 @@ def main():
             "yearKeyword": f"{sp['name']}担当",
         }
 
+    if not isinstance(payload, dict):
+        parser.error("制卡数据应为 JSON 对象。")
     sp = find_species(data, payload.get("speciesId"))
     safe_id = "".join(ch if ch.isalnum() or ch in "._-" else "_" for ch in sp["id"])
-    out_path = args.out or f"MBAI_2026_{safe_id}.png"
+    default_name = "MBAI_2026_card.png" if args.report_out else f"MBAI_2026_{safe_id}.png"
+    out_path = Path(args.out or default_name)
+    if args.background and not args.report_out:
+        parser.error("--background 用于信件，请同时指定 --report-out。")
     if args.report_out:
-        parts = payload.get("report")
-        if not (isinstance(parts, list) and len(parts) == len(REPORT_TITLES)
-                and all(isinstance(part, str) and part.strip() for part in parts)):
-            parser.error("report 需要五段非空文字，依次为" + "、".join(REPORT_TITLES))
-        if Path(args.report_out).resolve() == Path(out_path).resolve():
-            parser.error("HTML 和 PNG 需要不同的文件名")
+        destination = Path(args.report_out)
+        if destination.resolve() == out_path.resolve():
+            parser.error("HTML 和 PNG 需要不同的文件名。")
+        if args.template.resolve() in (destination.resolve(), out_path.resolve()):
+            parser.error("请保留原始模板，为输出文件选择其他名称。")
+        try:
+            letter = prepare_letter(payload, data)
+            payload["nickname"] = letter["nickname"]
+            if args.background:
+                letter["background"] = background_image(args.background)
+            elif letter.get("background"):
+                if not letter["background"].startswith("data:image/"):
+                    raise ValueError("background 需用图片 Data URL，指定本地文件请用 --background。")
+                letter["background"] = background_image(letter["background"])
+            template = args.template.read_text(encoding="utf-8")
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
 
     cjk_path = find_cjk_font(args.font)
     if not cjk_path:
@@ -572,11 +604,18 @@ def main():
         art_path=args.art,
         art_nearest=args.art_nearest,
     )
-    img.save(out_path, "PNG")
+    buf = io.BytesIO()
+    img.save(buf, "PNG")
+    png = buf.getvalue()
+    if args.report_out:
+        try:
+            html = render_report(letter, template, png)
+        except ValueError as error:
+            parser.error(str(error))
+    out_path.write_bytes(png)
     print(f"[MBAI] 成功导出像素风卡面: {os.path.abspath(out_path)} ({W}x{H})")
     if args.report_out:
-        html = render_report(payload, sp, data["themes"][sp["theme"]], Path(out_path))
-        Path(args.report_out).write_text(html, encoding="utf-8")
+        destination.write_text(html, encoding="utf-8")
         print(f"[MBAI] 成功导出年终报告: {os.path.abspath(args.report_out)}")
 
 
