@@ -29,11 +29,11 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 20px 14px 48px;
+      padding: 16px clamp(7px, 2vw, 14px) 48px;
     }
     .topbar {
       width: 100%;
-      max-width: 540px;
+      max-width: 520px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -96,7 +96,7 @@
 
     .stage {
       width: 100%;
-      max-width: 460px;
+      max-width: 520px;
       perspective: 1400px;
       margin: 4px 0 18px;
     }
@@ -124,13 +124,13 @@
       width: 100%;
       height: 100%;
       display: block;
-      image-rendering: pixelated;
+      image-rendering: auto;
       background: #0b0e1c;
     }
 
     .actions {
       width: 100%;
-      max-width: 460px;
+      max-width: 520px;
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
@@ -140,7 +140,7 @@
 
     .upload-tip {
       width: 100%;
-      max-width: 460px;
+      max-width: 520px;
       border: 3px solid #334155;
       background: rgba(15, 23, 42, 0.85);
       padding: 12px 14px;
@@ -154,7 +154,7 @@
 
     .demo-bar {
       width: 100%;
-      max-width: 460px;
+      max-width: 520px;
       border: 3px solid #334155;
       background: #10152a;
       padding: 12px;
@@ -274,7 +274,7 @@
   <div class="actions">
     <button class="px-btn primary full" id="btnDownloadFront">💾 导出卡面 PNG（上传钉钉问卷）</button>
     <button class="px-btn" id="btnFlip">🔄 翻转看卡背</button>
-    <button class="px-btn" id="btnUploadArt">🎨 换专属像素立绘</button>
+    <button class="px-btn" id="btnUploadArt" title="优先使用 18:7 横幅，角色在右侧，也可上传方形立绘">🎨 换专属场景</button>
     <button class="px-btn full" id="btnDownloadBack">📥 导出卡背 PNG</button>
     <a class="px-btn green full" id="btnDingtalk" href="#" target="_blank" style="display:none;">📤 前往企业钉钉问卷上传卡面</a>
     <input type="file" id="artFileInput" accept="image/*" style="display:none;" />
@@ -285,6 +285,8 @@
   </div>
 
   <div class="demo-bar">
+    <a id="portraitLink" style="color:var(--accent);font-weight:800" target="_blank" rel="noopener"></a>
+    <p id="features" style="line-height:1.65;font-size:14px"></p>
     <label for="speciesSelect">🎲 快速预览全套 20 张 MBAI 物种卡（调试 / 主办方预览）：</label>
     <div class="demo-row">
       <select id="speciesSelect" class="px-select"></select>
@@ -306,7 +308,7 @@
 
   <div class="toast" id="toast">已保存 PNG 卡面！</div>
 
-  <script src="data/species.js"></script>
+  <script src="data/species.js?v=3"></script>
   <script>
     (function () {
       const CJK_FONT = '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif';
@@ -381,7 +383,18 @@
         const dMatch = hash.match(/d=([^&]+)/);
         if (dMatch) {
           try {
-            return JSON.parse(decodeBase64UrlUtf8(decodeURIComponent(dMatch[1])));
+            const payload = JSON.parse(decodeBase64UrlUtf8(decodeURIComponent(dMatch[1])));
+            const key = hash.match(/&art=([a-z0-9-]+)/i);
+            if (key) {
+              try {
+                const slot = 'mbai-art-' + key[1];
+                payload.customArt = sessionStorage.getItem(slot);
+                sessionStorage.removeItem(slot);
+              } catch (_) {}
+              if (!payload.customArt) showToast('场景仅在本次预览中可用，已显示标准立绘');
+              history.replaceState(null, '', '#d=' + dMatch[1]);
+            }
+            return payload;
           } catch (e) {
             console.warn('Hash base64 parse failed:', e);
           }
@@ -413,32 +426,13 @@
         if (!src) return Promise.resolve(null);
         if (src in frameCache) return Promise.resolve(frameCache[src]);
         return new Promise(resolve => {
+          if (typeof src !== 'string') {resolve(null);return;}
           const img = new Image();
           if (!src.startsWith('data:')) img.crossOrigin = 'anonymous';
           img.onload = () => { frameCache[src] = img; resolve(img); };
           img.onerror = () => { frameCache[src] = null; resolve(null); };
           img.src = src;
         });
-      }
-
-      function drawCoverArt(ctx, img, x, y, w, h) {
-        const iw = img.naturalWidth || img.width;
-        const ih = img.naturalHeight || img.height;
-        if (!iw || !ih) return;
-        const scale = Math.max(w / iw, h / ih);
-        const sw = w / scale;
-        const sh = h / scale;
-        const sx = (iw - sw) / 2;
-        const sy = (ih - sh) / 2;
-        ctx.save();
-        ctx.imageSmoothingEnabled = iw > w * 1.5;
-        ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
-        // Subtle 8-bit scanline polish over bespoke art
-        ctx.fillStyle = 'rgba(0,0,0,0.10)';
-        for (let py = y; py < y + h; py += 4) {
-          ctx.fillRect(x, py, w, 1);
-        }
-        ctx.restore();
       }
 
       // Draw crisp stepped 8-bit pixel rectangle (notched corners)
@@ -492,32 +486,6 @@
         ctx.fillRect(x + w - 16, y + h - 16, 10, 10);
       }
 
-      function drawPixelSprite(ctx, sprite, x, y, scale) {
-        if (!sprite || !sprite.grid) return;
-        const { palette, grid } = sprite;
-        // Shadow pass
-        ctx.fillStyle = 'rgba(0,0,0,0.55)';
-        for (let r = 0; r < grid.length; r++) {
-          const row = grid[r];
-          for (let c = 0; c < row.length; c++) {
-            if (row[c] !== '.' && palette[row[c]]) {
-              ctx.fillRect(x + c * scale + 4, y + r * scale + 4, scale, scale);
-            }
-          }
-        }
-        // Color pass
-        for (let r = 0; r < grid.length; r++) {
-          const row = grid[r];
-          for (let c = 0; c < row.length; c++) {
-            const color = palette[row[c]];
-            if (color) {
-              ctx.fillStyle = color;
-              ctx.fillRect(x + c * scale, y + r * scale, scale, scale);
-            }
-          }
-        }
-      }
-
       function wrapLines(ctx, text, maxWidth, maxLines) {
         const chars = Array.from(String(text || ''));
         const lines = [];
@@ -530,8 +498,14 @@
           }
           const test = cur + ch;
           if (ctx.measureText(test).width > maxWidth && cur.length > 0) {
-            lines.push(cur);
-            cur = ch;
+            const prev = Array.from(cur);
+            if ('。，、？！：；…》）”’」】'.includes(ch) && prev.length > 1) {
+              cur = prev.pop() + ch;
+              lines.push(prev.join(''));
+            } else {
+              lines.push(cur);
+              cur = ch;
+            }
             if (maxLines && lines.length >= maxLines) break;
           } else {
             cur = test;
@@ -542,7 +516,7 @@
         }
         if (maxLines && lines.length === maxLines) {
           const joined = lines.join('');
-          if (joined.length < chars.length) {
+          if (joined.length < chars.join('').length) {
             let last = lines[maxLines - 1];
             while (last.length > 1 && ctx.measureText(last + '…').width > maxWidth) {
               last = last.slice(0, -1);
@@ -566,70 +540,13 @@
       }
 
       function drawBackgroundBase(ctx, W, H, theme, isSSR, isUR) {
-        // Base fill
         ctx.fillStyle = theme.bg;
         ctx.fillRect(0, 0, W, H);
-
-        // Retro checkerboard pixel texture
-        ctx.fillStyle = theme.bgAlt;
-        const step = 16;
-        for (let y = 24; y < H - 24; y += step * 2) {
-          for (let x = 24; x < W - 24; x += step * 2) {
-            ctx.fillRect(x, y, step, step);
-            ctx.fillRect(x + step, y + step, step, step);
-          }
-        }
-
-        // Subtle CRT scanlines
-        ctx.fillStyle = 'rgba(0,0,0,0.18)';
-        for (let y = 0; y < H; y += 4) {
-          ctx.fillRect(0, y, W, 2);
-        }
-
-        // SSR / UR holographic diagonal pixel sheen + corner sparkles
-        if (isSSR || isUR) {
-          ctx.save();
-          const sheenColor = isUR ? 'rgba(56, 189, 248, 0.08)' : 'rgba(250, 204, 21, 0.07)';
-          const sheenColor2 = isUR ? 'rgba(244, 114, 182, 0.07)' : 'rgba(254, 240, 138, 0.05)';
-          for (let i = -H; i < W + H; i += 96) {
-            ctx.fillStyle = (i / 96) % 2 === 0 ? sheenColor : sheenColor2;
-            for (let py = 24; py < H - 24; py += 8) {
-              const px = i + py * 0.55;
-              if (px > 24 && px < W - 56) {
-                ctx.fillRect(Math.floor(px / 8) * 8, py, 32, 8);
-              }
-            }
-          }
-          ctx.restore();
-
-          const stars = [
-            [70, 140], [820, 130], [840, 420], [64, 680],
-            [835, 860], [72, 1040], [818, 1080], [450, 56]
-          ];
-          stars.forEach(([sx, sy], i) => {
-            ctx.fillStyle = isUR ? (i % 2 ? '#FEF08A' : '#38BDF8') : '#FEF08A';
-            ctx.fillRect(sx - 2, sy - 6, 4, 12);
-            ctx.fillRect(sx - 6, sy - 2, 12, 4);
-          });
-        }
-
         // Outer stepped 8-bit frame
         ctx.fillStyle = '#03050c';
         ctx.fillRect(10, 10, W - 20, H - 20);
         ctx.fillStyle = theme.bg;
         ctx.fillRect(22, 22, W - 44, H - 44);
-        // Re-apply subtle inner check inside border
-        ctx.fillStyle = theme.bgAlt;
-        for (let y = 26; y < H - 26; y += 32) {
-          for (let x = 26; x < W - 26; x += 32) {
-            ctx.fillRect(x, y, 16, 16);
-          }
-        }
-        ctx.fillStyle = 'rgba(0,0,0,0.15)';
-        for (let y = 24; y < H - 24; y += 4) {
-          ctx.fillRect(24, y, W - 48, 2);
-        }
-
         if (isUR) {
           drawRainbowBorder(ctx, 18, 18, W - 36, H - 36, 8);
           drawPixelBox(ctx, 30, 30, W - 60, H - 60, 'transparent', '#FEF08A', null, 6, 3);
@@ -653,6 +570,7 @@
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate((angleDeg * Math.PI) / 180);
+        if (Math.abs(angleDeg) < 6) ctx.scale(.9,.9);
 
         const sw = 212;
         const sh = 74;
@@ -674,404 +592,274 @@
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.font = `900 22px ${MONO_FONT}`;
-        ctx.fillText(`★ ${stampObj.label} ★`, 0, -10);
+        ctx.fillText(`★ ${stampObj.label} ★`, 0, -10, sw - 30);
         ctx.font = `700 15px ${CJK_FONT}`;
         ctx.fillText(stampObj.sub, 0, 16);
 
         ctx.restore();
       }
 
-      async function renderFront(payload) {
-        const canvas = document.getElementById('frontCanvas');
-        const ctx = canvas.getContext('2d');
-        ctx.imageSmoothingEnabled = false;
-
-        const W = 900, H = 1200;
-        const sp = findSpecies(payload.speciesId);
-        const theme = DATA.themes[sp.theme] || DATA.themes.camp1;
-        const isSSR = sp.theme === 'ssr';
-        const isUR = sp.theme === 'ur';
-
-        drawBackgroundBase(ctx, W, H, theme, isSSR, isUR);
-
-        // Optional custom PNG frame overlay when enabled in data/species.json
-        const customFrame = DATA.meta && DATA.meta.useCustomFrames
-          ? await loadOptionalImage(theme.frameFile)
-          : null;
-        if (customFrame) {
-          ctx.drawImage(customFrame, 0, 0, W, H);
-        }
-
-        // --- HEADER BAR (y: 46..98) ---
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillStyle = theme.accent;
-        ctx.font = `900 24px ${MONO_FONT}`;
-        ctx.fillText(`${DATA.meta.brand}  //  ${sp.no}`, 52, 72);
-
-        // Rarity badge
-        const rarityText = isUR ? '✦ UR 0.1% ✦' : (isSSR ? '★ SSR HIDDEN ★' : `[ ${theme.shortLabel} ]`);
-        ctx.font = `900 18px ${MONO_FONT}`;
-        const rbW = Math.max(150, ctx.measureText(rarityText).width + 32);
-        drawPixelBox(ctx, W - 52 - rbW, 52, rbW, 38, theme.badgeBg, theme.borderLight, null, 4, 3);
-        ctx.fillStyle = theme.badgeText;
-        ctx.textAlign = 'center';
-        ctx.fillText(rarityText, W - 52 - rbW / 2, 72);
-
-        // Pixel dashed divider
-        ctx.fillStyle = theme.border;
-        for (let px = 48; px < W - 48; px += 14) {
-          ctx.fillRect(px, 102, 8, 3);
-        }
-
-        // --- HERO SECTION (y: 118..366) ---
-        // Left Sprite / Bespoke Multimodal Art Showcase Frame (236x236)
-        drawPixelBox(ctx, 48, 120, 236, 236, theme.panel, theme.border, theme.borderLight, 8, 4);
-        const bespokeImg = payload.customArt ? await loadOptionalImage(payload.customArt) : null;
-        if (bespokeImg) {
-          drawCoverArt(ctx, bespokeImg, 56, 128, 220, 220);
-          // Crisp inner pixel frame glint
-          ctx.strokeStyle = isSSR || isUR ? '#FEF08A' : theme.borderLight;
-          ctx.lineWidth = 2;
-          ctx.strokeRect(56, 128, 220, 220);
-        } else {
-          // Inner pixel grid inside sprite frame
-          ctx.fillStyle = 'rgba(255,255,255,0.04)';
-          for (let gx = 60; gx < 276; gx += 16) ctx.fillRect(gx, 128, 1, 220);
-          for (let gy = 132; gy < 348; gy += 16) ctx.fillRect(56, gy, 220, 1);
-          drawPixelSprite(ctx, sp.sprite, 70, 142, 12);
-        }
-
-        // Right Info Column (x: 304..852)
-        // Camp Pill
-        const campLabel = sp.camp;
-        ctx.font = `700 16px ${CJK_FONT}`;
-        const cpW = Math.min(540, ctx.measureText(campLabel).width + 26);
-        drawPixelBox(ctx, 304, 120, cpW, 34, theme.panel, theme.border, null, 4, 3);
-        ctx.fillStyle = theme.accent2;
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        drawSingleLineEllipsis(ctx, campLabel, 317, 138, cpW - 22);
-
-        // Huge Species Code
-        const codeStr = sp.id;
-        let codeFontSize = 64;
-        if (codeStr.length > 9) codeFontSize = 44;
-        else if (codeStr.length > 6) codeFontSize = 52;
-        ctx.font = `900 ${codeFontSize}px ${MONO_FONT}`;
-        ctx.textBaseline = 'alphabetic';
-        ctx.fillStyle = '#000000';
-        ctx.fillText(codeStr, 309, 226);
-        ctx.fillStyle = isSSR || isUR ? '#FEF08A' : theme.text;
-        ctx.fillText(codeStr, 304, 221);
-
-        // Chinese Name + Nickname
-        ctx.font = `900 32px ${CJK_FONT}`;
-        ctx.fillStyle = theme.accent;
-        ctx.fillText(sp.name, 304, 268);
-        const nameW = ctx.measureText(sp.name).width;
-
-        const nick = (payload.nickname || '').trim();
-        if (nick) {
-          const nickStr = `@${nick}`;
-          ctx.font = `700 17px ${CJK_FONT}`;
-          const nMaxW = Math.max(80, 846 - (320 + nameW));
-          ctx.fillStyle = theme.muted;
-          drawSingleLineEllipsis(ctx, nickStr, 322 + nameW, 266, nMaxW);
-        }
-
-        // SBTI Quote Box
-        drawPixelBox(ctx, 304, 286, 548, 70, theme.panel, theme.accent, null, 4, 3);
-        ctx.fillStyle = theme.text;
-        ctx.font = `700 18px ${CJK_FONT}`;
-        ctx.textBaseline = 'middle';
-        const qLines = wrapLines(ctx, `“${sp.quote}”`, 516, 2);
-        if (qLines.length === 1) {
-          ctx.fillText(qLines[0], 320, 322);
-        } else {
-          ctx.fillText(qLines[0], 320, 309);
-          ctx.fillText(qLines[1], 320, 335);
-        }
-
-        // --- WRAPPED YEAR-END STRIP (y: 374..442) ---
-        const rawLate = String(payload.lateNight || '').trim();
-        const hasValidLate = rawLate && !['未记录', '不详', '未知', 'n/a', 'none', '无'].includes(rawLate.toLowerCase());
-        const pill1Label = hasValidLate ? '☾ 年度最晚时刻' : '♪ 2026 年度主旋律';
-        const pill1Val = hasValidLate ? rawLate : (payload.yearKeyword || sp.name + '担当');
-        const pill2Label = '💬 年度高频口头禅';
-        const pill2Val = payload.catchphrase ? `“${payload.catchphrase}”` : '还没听到单曲循环';
-
-        drawPixelBox(ctx, 48, 374, 394, 68, theme.panel, theme.border, null, 4, 3);
-        drawPixelBox(ctx, 458, 374, 394, 68, theme.panel, theme.border, null, 4, 3);
-
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.font = `700 14px ${CJK_FONT}`;
-        ctx.fillStyle = theme.muted;
-        ctx.fillText(pill1Label, 66, 395);
-        ctx.fillText(pill2Label, 476, 395);
-
-        ctx.font = `900 20px ${CJK_FONT}`;
-        ctx.fillStyle = theme.accent;
-        drawSingleLineEllipsis(ctx, pill1Val, 66, 422, 358);
-        ctx.fillStyle = theme.text;
-        drawSingleLineEllipsis(ctx, pill2Val, 476, 422, 358);
-
-        // --- 5-DIM RPG STAT BARS (y: 458..692) ---
-        drawPixelBox(ctx, 48, 458, 804, 236, theme.panel, theme.border, theme.borderLight, 6, 4);
-        ctx.font = `900 16px ${MONO_FONT}`;
-        ctx.fillStyle = theme.accent2;
-        ctx.textAlign = 'left';
-        ctx.fillText('▸ SILICON DIAGNOSIS // 硅基五维体检', 68, 484);
-
-        const st = Object.assign({}, sp.defaultStats, payload.stats || {});
-        const rows = [
-          { label: 'Scaling 躺平度', val: Number(st.scaling ?? 50), color: theme.accent2 },
-          { label: '碳基显存健康', val: Number(st.memory ?? 50), color: '#4ADE80' },
-          { label: '甲方抽象指数', val: Number(st.abstract ?? 50), color: '#C084FC' },
-          { label: '碳硅亲密浓度', val: Number(st.intimacy ?? 50), color: '#F472B6' },
-          { label: '奇点存活概率', val: Number(st.survival ?? 50), color: (st.survival <= 25 ? '#EF4444' : '#FACC15') }
-        ];
-
-        rows.forEach((row, idx) => {
-          const ry = 516 + idx * 32;
-          const clamped = Math.max(0, Math.min(100, isNaN(row.val) ? 50 : Math.round(row.val)));
-          const filledBlocks = Math.round(clamped / 10);
-
-          ctx.font = `700 17px ${CJK_FONT}`;
-          ctx.fillStyle = theme.text;
-          ctx.textAlign = 'left';
-          ctx.fillText(row.label, 68, ry);
-
-          // 10 chunky pixel blocks
-          const bx0 = 232;
-          for (let b = 0; b < 10; b++) {
-            const bx = bx0 + b * 52;
-            const by = ry - 10;
-            if (b < filledBlocks) {
-              ctx.fillStyle = row.color;
-              ctx.fillRect(bx, by, 44, 20);
-              ctx.fillStyle = 'rgba(255,255,255,0.35)';
-              ctx.fillRect(bx, by, 44, 4);
-            } else {
-              ctx.fillStyle = 'rgba(255,255,255,0.08)';
-              ctx.fillRect(bx, by, 44, 20);
+      // Integer pixel grids are shared with the standalone renderer.
+      function grid(ctx, rows, palette, x, y, scale) {
+        rows.forEach((row, j) => {
+          for (let i = 0; i < row.length;) {
+            let end = i + 1;
+            while (row[end] === row[i]) end++;
+            const color = palette[row[i]];
+            if (color) {
+              ctx.fillStyle = color;
+              ctx.fillRect(x + i * scale, y + j * scale, (end - i) * scale, scale);
             }
-            ctx.strokeStyle = '#000';
-            ctx.lineWidth = 2;
-            ctx.strokeRect(bx, by, 44, 20);
-          }
-
-          ctx.font = `900 19px ${MONO_FONT}`;
-          ctx.fillStyle = row.color;
-          ctx.textAlign = 'right';
-          ctx.fillText(`${clamped}%`, 832, ry);
-        });
-
-        // Survival note
-        const survNote = payload.survivalNote || sp.defaultSurvivalNote || '';
-        if (survNote) {
-          ctx.textAlign = 'left';
-          ctx.font = `700 14px ${CJK_FONT}`;
-          ctx.fillStyle = theme.muted;
-          drawSingleLineEllipsis(ctx, `※ 奇点注记：${survNote}`, 68, 676, 764);
-        }
-
-        // --- AGENT VERDICT BOX (y: 710..886) ---
-        drawPixelBox(ctx, 48, 710, 804, 174, theme.panel, theme.border, null, 6, 4);
-        ctx.textAlign = 'left';
-        ctx.font = `900 16px ${MONO_FONT}`;
-        ctx.fillStyle = theme.accent;
-        ctx.fillText('▸ AGENT VERDICT // 硅基观测判词', 68, 736);
-
-        ctx.font = `700 20px ${CJK_FONT}`;
-        ctx.fillStyle = theme.text;
-        ctx.textBaseline = 'top';
-        const vLines = wrapLines(ctx, payload.verdict || sp.verdict, 760, 4);
-        vLines.forEach((line, i) => {
-          ctx.fillText(line, 68, 758 + i * 30);
-        });
-
-        // --- EVIDENCE LOG BOX (y: 900..1064) ---
-        drawPixelBox(ctx, 48, 900, 804, 164, theme.panel, theme.border, null, 6, 4);
-        ctx.textBaseline = 'middle';
-        ctx.font = `900 16px ${MONO_FONT}`;
-        ctx.fillStyle = theme.accent2;
-        ctx.fillText('▸ EVIDENCE LOG // 呈堂证供', 68, 926);
-
-        const evList = Array.isArray(payload.evidence) && payload.evidence.length
-          ? payload.evidence.slice(0, 3)
-          : ['暂无可引用的对话片段，本次为趣味判定'];
-
-        evList.forEach((ev, i) => {
-          const ey = 960 + i * 34;
-          ctx.fillStyle = theme.accent;
-          ctx.fillRect(68, ey - 10, 34, 22);
-          ctx.fillStyle = '#090d1a';
-          ctx.font = `900 14px ${MONO_FONT}`;
-          ctx.textAlign = 'center';
-          ctx.fillText(`0${i + 1}`, 85, ey + 1);
-
-          ctx.textAlign = 'left';
-          ctx.fillStyle = theme.text;
-          ctx.font = `700 18px ${CJK_FONT}`;
-          drawSingleLineEllipsis(ctx, ev, 114, ey + 1, 718);
-        });
-
-        // --- FOOTER PAIR BAR (y: 1080..1152) ---
-        drawPixelBox(ctx, 48, 1080, 804, 72, theme.badgeBg, theme.accent, null, 6, 3);
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.font = `900 19px ${CJK_FONT}`;
-        ctx.fillStyle = '#FEF08A';
-        drawSingleLineEllipsis(
-          ctx,
-          `⚡ 相爱相杀认亲 · 【${sp.pair.type}】 ${sp.pair.targetId}（${sp.pair.targetName}）`,
-          66,
-          1104,
-          610
-        );
-        ctx.font = `700 14px ${CJK_FONT}`;
-        ctx.fillStyle = theme.badgeText;
-        drawSingleLineEllipsis(ctx, sp.pair.desc, 66, 1132, 610);
-
-        ctx.textAlign = 'right';
-        ctx.font = `900 15px ${MONO_FONT}`;
-        ctx.fillStyle = theme.accent;
-        ctx.fillText('MBAI 2026', 834, 1106);
-        ctx.font = `700 13px ${CJK_FONT}`;
-        ctx.fillStyle = theme.badgeText;
-        ctx.fillText('碳基物种认证', 834, 1130);
-
-        // --- FLOATING PIXEL RUBBER STAMPS ---
-        const stampIds = Array.isArray(payload.stamps) ? payload.stamps.slice(0, 2) : [];
-        stampIds.forEach((sid, idx) => {
-          const stObj = DATA.stamps.find(s => s.id === sid || s.label.toLowerCase() === String(sid).toLowerCase());
-          if (!stObj) return;
-          if (idx === 0) {
-            drawRubberStamp(ctx, stObj, 738, 892, -11, isSSR || isUR);
-          } else {
-            drawRubberStamp(ctx, stObj, 738, 732, 8, isSSR || isUR);
+            i = end;
           }
         });
       }
 
-      async function renderBack(payload) {
-        const canvas = document.getElementById('backCanvas');
-        const ctx = canvas.getContext('2d');
-        ctx.imageSmoothingEnabled = false;
+      function icon(ctx, key, x, y, scale, color) {
+        grid(ctx, DATA.layout.icons[key], {'#':color, w:'#fffde8', k:'#100c1b', o:'#ff9261', a:color, c:'#ffdb80'}, x, y, scale);
+      }
 
-        const W = 900, H = 1200;
-        const sp = findSpecies(payload.speciesId);
-        const pairSp = findSpecies(sp.pair.targetId);
-        const theme = DATA.themes[sp.theme] || DATA.themes.camp1;
-        const isSSR = sp.theme === 'ssr';
-        const isUR = sp.theme === 'ur';
-
-        drawBackgroundBase(ctx, W, H, theme, isSSR, isUR);
-
-        // Top Emblem
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.font = `900 44px ${MONO_FONT}`;
-        ctx.fillStyle = '#000';
-        ctx.fillText('MBAI · 2026', W / 2 + 4, 108);
-        ctx.fillStyle = theme.accent;
-        ctx.fillText('MBAI · 2026', W / 2, 104);
-
-        ctx.font = `700 20px ${CJK_FONT}`;
-        ctx.fillStyle = theme.muted;
-        ctx.fillText('— 官方卡背 · 线下相爱相杀认亲指南 —', W / 2, 152);
-
-        // Matchup Box
-        drawPixelBox(ctx, 56, 198, 788, 494, theme.panel, theme.border, theme.borderLight, 8, 4);
-
-        ctx.font = `900 22px ${CJK_FONT}`;
-        ctx.fillStyle = theme.accent;
-        ctx.fillText(`⚡ 你的命定【${sp.pair.type}】对象 ⚡`, W / 2, 248);
-
-        // Two sprites side by side
-        drawPixelBox(ctx, 114, 290, 224, 224, theme.bg, theme.border, null, 6, 4);
-        drawPixelSprite(ctx, sp.sprite, 130, 306, 12);
-
-        drawPixelBox(ctx, 562, 290, 224, 224, theme.bg, theme.accent, null, 6, 4);
-        drawPixelSprite(ctx, pairSp.sprite, 578, 306, 12);
-
-        // Center lightning
-        ctx.font = `900 68px ${MONO_FONT}`;
-        ctx.fillStyle = '#FACC15';
-        ctx.fillText('⚡', W / 2, 396);
-        ctx.font = `900 20px ${CJK_FONT}`;
-        ctx.fillStyle = theme.text;
-        ctx.fillText(sp.pair.type, W / 2, 464);
-
-        // Names under sprites
-        ctx.font = `900 26px ${MONO_FONT}`;
-        ctx.fillStyle = theme.text;
-        ctx.fillText(sp.id, 226, 548);
-        ctx.fillStyle = theme.accent;
-        ctx.fillText(pairSp.id, 674, 548);
-
-        ctx.font = `700 20px ${CJK_FONT}`;
-        ctx.fillStyle = theme.muted;
-        ctx.fillText(`（${sp.name}）`, 226, 582);
-        ctx.fillText(`（${pairSp.name}）`, 674, 582);
-
-        // Pair Roast
-        drawPixelBox(ctx, 96, 612, 708, 58, theme.bg, theme.border, null, 4, 3);
-        ctx.textAlign = 'center';
-        ctx.font = `700 18px ${CJK_FONT}`;
-        ctx.fillStyle = theme.text;
-        drawSingleLineEllipsis(ctx, sp.pair.desc, W / 2, 641, 672);
-
-        // Stamps Section on Back
-        drawPixelBox(ctx, 56, 724, 788, 260, theme.panel, theme.border, null, 6, 4);
-        ctx.textAlign = 'left';
-        ctx.font = `900 18px ${MONO_FONT}`;
-        ctx.fillStyle = theme.accent2;
-        ctx.fillText('▸ DIAGNOSTIC STAMPS // 附加诊断印章档案', 84, 760);
-
-        const stampIds = Array.isArray(payload.stamps) ? payload.stamps.slice(0, 2) : [];
-        if (stampIds.length === 0) {
-          ctx.font = `700 20px ${CJK_FONT}`;
-          ctx.fillStyle = theme.muted;
-          ctx.fillText('本次未触发额外并发病症印章（病情尚算单一，继续保持）。', 84, 840);
-          ctx.font = `700 16px ${CJK_FONT}`;
-          ctx.fillText('提示：若同时拥有多个吃灰付费会员 / 剩余额度常年用不完，可解锁【ATM-er】印章。', 84, 886);
-        } else {
-          stampIds.forEach((sid, idx) => {
-            const stObj = DATA.stamps.find(s => s.id === sid || s.label.toLowerCase() === String(sid).toLowerCase());
-            if (!stObj) return;
-            const sy = 812 + idx * 82;
-            ctx.font = `900 22px ${MONO_FONT}`;
-            ctx.fillStyle = '#FF3B5C';
-            ctx.fillText(`★ ${stObj.label}（${stObj.sub}）`, 84, sy);
-            ctx.font = `700 17px ${CJK_FONT}`;
-            ctx.fillStyle = theme.text;
-            drawSingleLineEllipsis(ctx, stObj.desc, 84, sy + 32, 730);
+      function word(ctx, text, x, y, scale, color, bold = 0) {
+        ctx.fillStyle = color;
+        for (const letter of text.toUpperCase()) {
+          DATA.layout.type[letter].forEach((bits, row) => {
+            for (let i = 0; i < 5; i++) {
+              if (bits & (16 >> i)) ctx.fillRect(x + i * scale, y + row * scale, scale + bold, scale);
+            }
           });
+          x += 6 * scale + bold;
+        }
+      }
+
+      function text(ctx, value, x, y, width, size, color, align='left', weight=700) {
+        ctx.textAlign = align;
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = color;
+        do { ctx.font = `${weight} ${size--}px ${CJK_FONT}`; }
+        while (size >= 19 && ctx.measureText(value).width > width);
+        drawSingleLineEllipsis(ctx, value, x, y, width);
+      }
+
+      function rule(ctx, y, theme) {
+        ctx.fillStyle = theme.border;
+        ctx.globalAlpha = 0.48;
+        ctx.fillRect(49, y, 802, 2);
+        ctx.globalAlpha = 1;
+      }
+
+      function sectionTitle(ctx, y, key, title, theme) {
+        icon(ctx, key, 52, y - 18, key==='medal'?5:3, theme.border);
+        text(ctx, title, 103, y, 285, 35, theme.border, 'left', 900);
+        const start = 122 + Math.ceil(ctx.measureText(title).width);
+        ctx.fillStyle = theme.border;
+        ctx.globalAlpha = 0.58;
+        for (let x = start; x < 846; x += 15) ctx.fillRect(x, y, 7, 4);
+        ctx.globalAlpha = 1;
+      }
+
+      function header(ctx, sp, theme) {
+        const num = String(DATA.species.indexOf(sp) + 1).padStart(3,'0');
+        icon(ctx,'alien',50,49,4,theme.border);
+        word(ctx,'MBAI',114,51,5,theme.text,1);
+        word(ctx,'·2026',237,51,5,theme.border,1);
+        text(ctx,`#${num} / 020`,420,69,195,29,theme.text);
+        drawPixelBox(ctx,646,44,206,48,theme.border,null,null,6);
+        const label = sp.rarity;
+        const step = label.length > 3 ? 4 : 5;
+        const x = 749 - Math.floor(((label.length * 6 - 1) * step + (label==='COMMON'?38:0))/2);
+        if (label==='COMMON') icon(ctx,'medal',x,54,4,theme.panel);
+        word(ctx,label,x+(label==='COMMON'?38:0),68-Math.floor(step*3.5),step,theme.panel);
+      }
+
+      function landscape(ctx, theme, y) {
+        grid(ctx, DATA.layout.sky, theme.sky, 45, y, 5);
+      }
+
+      function portrait(ctx, sp, cx, y, size) {
+        const scale = Math.floor(size/sp.sprite.grid.length);
+        const extent = scale * sp.sprite.grid.length;
+        ctx.fillStyle = '#10091c99';
+        ctx.fillRect(cx - Math.floor(extent * .38), y + extent - 23, Math.floor(extent * .76), 14);
+        grid(ctx, sp.sprite.grid, sp.sprite.palette, cx - extent/2, y, scale);
+      }
+
+      function cover(ctx, sp, theme, payload, art) {
+        const top = 105;
+        landscape(ctx, theme, top);
+        if (art) {
+          const wide = art.width / art.height >= 1.9;
+          const maxW = wide ? 810 : 395;
+          const factor = Math.min(maxW/art.width,315/art.height);
+          const w = Math.round(art.width*factor), h = Math.round(art.height*factor);
+          ctx.save();
+          ctx.imageSmoothingEnabled = art.width > w;
+          ctx.drawImage(art, (wide?450:646)-Math.floor(w/2), top+Math.floor((315-h)/2), w, h);
+          if (wide) {
+            const shade = ctx.createLinearGradient(45,0,490,0);
+            shade.addColorStop(0,'#100d23c9'); shade.addColorStop(1,'#100d2300');
+            ctx.fillStyle = shade;
+            ctx.fillRect(45,top,445,315);
+          }
+          ctx.restore();
+        } else {
+          portrait(ctx, sp, 650, top+8, 288);
         }
 
-        // Bottom rules box
-        drawPixelBox(ctx, 56, 1016, 788, 124, theme.badgeBg, theme.accent, null, 6, 3);
-        ctx.textAlign = 'center';
-        ctx.font = `900 22px ${CJK_FONT}`;
-        ctx.fillStyle = '#FEF08A';
-        ctx.fillText('🎴 拿着这张卡去现场找你的相爱相杀对象认亲 / 对线吧！', W / 2, 1058);
-        ctx.font = `700 16px ${MONO_FONT}`;
-        ctx.fillStyle = theme.badgeText;
-        ctx.fillText('SERIES 2026  ·  16 COMMON + 3 SSR + 1 UR  ·  AI-FILLED MBAI PROTOCOL', W / 2, 1104);
+        const count = sp.id.length, step = Math.min(17,Math.floor(365/(count*6-1)));
+        const weight = step >= 11 ? 3 : 1;
+        const w = (6*count-1)*step + count*weight;
+        const x = 252 - Math.floor(w/2), y = top+110-Math.floor(3.5*step);
+        word(ctx,sp.id,x+5,y+9,step,'#130d1b',weight);
+        word(ctx,sp.id,x,y+4,step,theme.border,weight);
+        word(ctx,sp.id,x,y,step,'#fff1c4',weight);
+        drawPixelBox(ctx,75,top+189,354,61,'#150f21eb',null,null,6);
+        icon(ctx,'star',92,top+212,3,theme.border);
+        icon(ctx,'star',396,top+212,3,theme.border);
+        text(ctx,sp.name,252,top+220,272,45,theme.accent,'center',900);
+        if (payload.nickname) {
+          drawPixelBox(ctx,75,top+256,354,41,'#150f21db',null,null,4);
+          text(ctx,'@'+payload.nickname,252,top+276,338,23,theme.text,'center');
+        }
+        ctx.strokeStyle=theme.border;
+        ctx.lineWidth=3;
+        ctx.strokeRect(45,top,810,315);
       }
 
-      async function renderAll(payload) {
-        currentPayload = payload;
-        const sp = findSpecies(payload.speciesId);
-        document.title = `MBAI 2026 · ${sp.id}（${sp.name}）`;
-        const sel = document.getElementById('speciesSelect');
-        if (sel) sel.value = sp.id;
-        await renderFront(payload);
-        await renderBack(payload);
+      function barcode(ctx, theme) {
+        ctx.fillStyle=theme.border;
+        for(let i=0; i<51;) {
+          const n=Math.min(51-i,[1,1,2,1,3,1,2][i%7]);
+          ctx.fillRect(697+3*i,1124,n*3,26);
+          i+=n+1;
+        }
       }
+
+      function renderFront(ctx, sp, payload, art, frame) {
+        const t = DATA.themes[sp.theme];
+        const index = DATA.species.indexOf(sp);
+        drawBackgroundBase(ctx,900,1200,t,sp.theme==='ssr',sp.theme==='ur');
+        if (frame) ctx.drawImage(frame,0,0,900,1200);
+        header(ctx,sp,t);
+        cover(ctx,sp,t,payload,art);
+        text(ctx,`“${sp.quote}”`,450,456,790,35,t.text,'center',800);
+        rule(ctx,489,t);
+        const stats = {...sp.defaultStats,...payload.stats};
+        const rows = [['moon','Scaling 躺平度','scaling'],['chip','碳基显存健康','memory'],
+          ['alien','甲方抽象指数','abstract'],['heart','碳硅亲密浓度','intimacy'],['bolt','奇点存活概率','survival']];
+        rows.forEach(([key,label,id],i)=>{
+          const y=514+i*37, color=i%2?t.accent:t.border;
+          const val=Math.min(100,Math.max(0,Math.round(Number(stats[id])||0)));
+          icon(ctx,key,53,y-16,3,color);
+          text(ctx,label,104,y,212,32,t.text);
+          for (let b=0;b<10;b++) {
+            const lit=b<Math.round(val/10), bx=323+43*b;
+            ctx.fillStyle=lit?color:t.bgAlt;
+            ctx.fillRect(bx,y-12,36,24);
+            ctx.fillStyle=lit?'#ffffff48':'#ffffff10';
+            ctx.fillRect(bx,y-12,36,lit?4:24);
+            if(lit){ctx.fillStyle='#18091f38';ctx.fillRect(bx,y+8,36,4);}
+          }
+          text(ctx,val+'%',848,y,90,31,t.borderLight,'right',900);
+        });
+        text(ctx,'※ 奇点注记  '+(payload.survivalNote||sp.defaultSurvivalNote),54,699,790,21,t.borderLight);
+        const late=String(payload.lateNight||'').trim();
+        const recorded=late&&!['未记录','不详','未知','n/a','none','无'].includes(late.toLowerCase());
+        const keyword=recorded?'年度最晚时刻  '+late:'年度主旋律  '+(payload.yearKeyword||sp.name+'担当');
+        const phrase=payload.catchphrase?'“'+payload.catchphrase+'”':'还没听到单曲循环';
+        text(ctx,keyword,54,732,370,21,t.accent);
+        text(ctx,'口头禅  '+phrase,846,732,409,21,t.text,'right');
+        rule(ctx,753,t);
+        sectionTitle(ctx,786,'skull','硅基观测判词',t);
+        const verdict=(payload.verdict||sp.verdict).replace(/\s*\n\s*/g,' ');
+        let lines;
+        for(let size=34;size>=22;size--){
+          ctx.font=`600 ${size}px ${CJK_FONT}`;
+          lines=wrapLines(ctx,verdict,792,3);
+          if(lines.join('')===verdict)break;
+        }
+        ctx.fillStyle=t.text;
+        lines.forEach((s,i)=>ctx.fillText(s,54,831+37*i));
+        sectionTitle(ctx,956,'chat','呈堂证供',t);
+        const stamps=(Array.isArray(payload.stamps)?payload.stamps:[]).map(id=>
+          DATA.stamps.find(s=>s.id===id||s.label.toLowerCase()===String(id).toLowerCase())).filter(Boolean).slice(0,2);
+        const evidence=Array.isArray(payload.evidence)&&payload.evidence.length ?
+          payload.evidence.slice(0,3) : ['暂无可引用的对话片段，本次为趣味判定'];
+        evidence.forEach((ev,i)=>{
+          icon(ctx,'flag',61,991+39*i,3,t.border);
+          text(ctx,ev,94,1001+i*39,stamps.length?500:745,31,t.text,'left',600);
+        });
+        stamps.forEach((s,i)=>drawRubberStamp(ctx,s,727,stamps.length===1?1032:980+i*83,
+                                                stamps.length===1?-10:(i?3:-3),sp.hidden));
+        rule(ctx,1106,t);
+        drawPixelBox(ctx,52,1120,54,35,t.border,null,null,3);
+        text(ctx,sp.hidden?sp.theme.toUpperCase():'0'+(1+Math.floor(index/4)),79,1138,50,23,t.panel,'center',900);
+        text(ctx,sp.camp,121,1138,555,26,t.borderLight);
+        barcode(ctx,t);
+      }
+
+      function renderBack(ctx,sp,payload,frame) {
+        const t=DATA.themes[sp.theme], partner=findSpecies(sp.pair.targetId);
+        drawBackgroundBase(ctx,900,1200,t,sp.theme==='ssr',sp.theme==='ur');
+        if(frame)ctx.drawImage(frame,0,0,900,1200);
+        header(ctx,sp,t);
+        text(ctx,'相爱相杀认亲指南',450,166,790,46,t.accent,'center',900);
+        icon(ctx,'bolt',167,141,4,t.border);
+        icon(ctx,'bolt',685,141,4,t.border);
+        landscape(ctx,t,225);
+        portrait(ctx,sp,247,235,288);
+        portrait(ctx,partner,653,235,288);
+        icon(ctx,sp.pair.type==='反义'||sp.pair.type==='宿敌'?'bolt':'heart',402,318,8,t.accent);
+        text(ctx,sp.id+' · '+sp.name,247,583,375,30,t.text,'center');
+        text(ctx,partner.id+' · '+partner.name,653,583,375,30,t.text,'center');
+        text(ctx,'命定'+sp.pair.type,450,665,675,39,t.accent,'center',900);
+        text(ctx,sp.pair.desc,450,721,775,29,t.text,'center');
+        sectionTitle(ctx,807,'medal','附加诊断印章档案',t);
+        const items=(Array.isArray(payload.stamps)?payload.stamps:[]).map(id=>
+          DATA.stamps.find(s=>s.id===id||s.label.toLowerCase()===String(id).toLowerCase())).filter(Boolean).slice(0,2);
+        if(!items.length) {
+          text(ctx,'本次未触发额外并发病症印章（病情尚算单一，继续保持）。',450,886,770,26,t.text,'center');
+          text(ctx,'提示：若同时拥有多个吃灰付费会员 / 剩余额度常年用不完，可解锁【ATM-er】印章。',450,941,775,21,t.muted,'center');
+        }
+        items.forEach((item,i)=>{
+          text(ctx,`★ ${item.label}（${item.sub}）`,54,861+i*92,786,28,'#ff7269');
+          text(ctx,item.desc,54,900+i*92,786,23,t.text);
+        });
+        drawPixelBox(ctx,50,1033,800,69,t.bgAlt,t.border,null,5,2);
+        icon(ctx,'cards',75,1044,3,t.accent);
+        text(ctx,'拿着这张卡去现场找你的相爱相杀对象认亲 / 对线吧！',145,1067,690,25,t.text);
+        text(ctx,'16 COMMON   /   3 SSR   /   1 UR',51,1136,620,23,t.borderLight);
+        barcode(ctx,t);
+      }
+
+      let renderSequence=0;
+      async function renderAll(payload) {
+        const seq=++renderSequence;
+        const sp=findSpecies(payload.speciesId);
+        const [art,frame]=await Promise.all([
+          loadOptionalImage(payload.customArt),
+          DATA.meta.useCustomFrames ? loadOptionalImage(DATA.themes[sp.theme].frameFile) : null
+        ]);
+        if (seq!==renderSequence) return false;
+        const front=document.getElementById('frontCanvas');
+        const back=document.getElementById('backCanvas');
+        renderFront(front.getContext('2d'),sp,payload,art,frame);
+        renderBack(back.getContext('2d'),sp,payload,frame);
+        currentPayload=payload;
+        document.title=`MBAI 2026 · ${sp.id}（${sp.name}）`;
+        front.setAttribute('aria-label',sp.name+' · '+sp.character.title);
+        back.setAttribute('aria-label',sp.name+'与'+sp.pair.targetName+'的认亲指南');
+        document.getElementById('speciesSelect').value=sp.id;
+        const preview=document.getElementById('portraitLink');
+        preview.href=sp.character.portrait;
+        preview.textContent='查看标准立绘 · '+sp.character.title+' ↗';
+        document.getElementById('features').textContent=sp.character.traits.join('。')+'。';
+        if (payload.customArt&&!art) {
+          showToast('场景加载失败，已使用标准立绘');
+          return false;
+        }
+        return true;
+      }
+
 
       function downloadCanvas(canvasId, suffix) {
         const canvas = document.getElementById(canvasId);
@@ -1100,7 +888,7 @@
         // Try fresh JSON if over HTTP, fallback gracefully to species.js
         if (window.location.protocol.startsWith('http') && !window.__MBAI_INLINE_DATA__) {
           try {
-            const resp = await fetch('data/species.json');
+            const resp = await fetch('data/species.json?v=3');
             if (resp.ok) DATA = await resp.json();
           } catch (_) {}
         }
@@ -1135,9 +923,10 @@
           const file = e.target.files && e.target.files[0];
           if (!file) return;
           const reader = new FileReader();
-          reader.onload = () => {
-            renderAll({ ...currentPayload, customArt: reader.result });
-            showToast('已换上专属像素立绘！可直接导出 PNG');
+          reader.onload = async () => {
+            if (await renderAll({ ...currentPayload, customArt: reader.result })) {
+              showToast('已换上专属场景，可直接导出 PNG');
+            }
           };
           reader.readAsDataURL(file);
         });
@@ -1167,9 +956,9 @@
             const parsed = JSON.parse(raw);
             delete parsed.report; // 年终报告不写入制卡链接
             modal.classList.remove('open');
-            window.location.hash = 'd=' + encodeBase64UrlUtf8(JSON.stringify(parsed));
-            renderAll(parsed);
-            showToast('像素卡面已更新！');
+            const {customArt, ...cardFields} = parsed;
+            window.location.hash = 'd=' + encodeBase64UrlUtf8(JSON.stringify(cardFields));
+            renderAll(parsed).then(ok => { if (ok) showToast('像素卡面已更新！'); });
           } catch (err) {
             alert('JSON 格式解析失败，请检查是否复制完整：\n' + err.message);
           }

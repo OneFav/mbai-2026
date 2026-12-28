@@ -106,8 +106,13 @@ def wrap_lines(draw, text: str, font, max_w: int, max_lines: int = 4):
             continue
         test = cur + ch
         if text_width(draw, test, font) > max_w and cur:
-            lines.append(cur)
-            cur = ch
+            # Keep a closing mark with the previous glyph.
+            if ch in "。，、？！：；…》）”’」】" and len(cur) > 1:
+                lines.append(cur[:-1])
+                cur = cur[-1] + ch
+            else:
+                lines.append(cur)
+                cur = ch
             if len(lines) >= max_lines:
                 break
         else:
@@ -177,28 +182,8 @@ def draw_rainbow_border(draw, x, y, w, h, bw=8):
         draw.rectangle([cx, cy, cx + 9, cy + 9], fill=gold)
 
 
-def draw_sprite(draw, sprite, x, y, scale=12):
-    palette = sprite.get("palette", {})
-    grid = sprite.get("grid", [])
-    shadow = (0, 0, 0, 145)
-    for r, row in enumerate(grid):
-        for c, ch in enumerate(row):
-            if ch != "." and ch in palette:
-                draw.rectangle(
-                    [x + c * scale + 4, y + r * scale + 4, x + (c + 1) * scale + 3, y + (r + 1) * scale + 3],
-                    fill=shadow,
-                )
-    for r, row in enumerate(grid):
-        for c, ch in enumerate(row):
-            if ch in palette:
-                draw.rectangle(
-                    [x + c * scale, y + r * scale, x + (c + 1) * scale - 1, y + (r + 1) * scale - 1],
-                    fill=hex_to_rgba(palette[ch]),
-                )
-
-
 def draw_stamp_overlay(img: Image.Image, stamp_obj: dict, cx: int, cy: int, angle: float, is_golden: bool, cjk_path, mono_path):
-    sw, sh = 224, 80
+    sw, sh = 214, 76
     layer = Image.new("RGBA", (sw + 12, sh + 12), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
     ink = hex_to_rgba("#FDE047") if is_golden else hex_to_rgba("#FF3B5C")
@@ -207,16 +192,21 @@ def draw_stamp_overlay(img: Image.Image, stamp_obj: dict, cx: int, cy: int, angl
     d.rectangle([6, 6, 6 + sw - 1, 6 + sh - 1], fill=bg, outline=ink, width=5)
     d.rectangle([13, 13, 6 + sw - 8, 6 + sh - 8], outline=ink, width=2)
 
-    f_top = load_font(cjk_path, 21)
     f_sub = load_font(cjk_path, 15)
     t1 = f"★ {stamp_obj['label']} ★"
     t2 = stamp_obj["sub"]
-    w1 = text_width(d, t1, f_top)
+    for size in range(21, 12, -1):
+        f_top = load_font(cjk_path, size)
+        w1 = text_width(d, t1, f_top)
+        if w1 <= sw - 30:
+            break
     w2 = text_width(d, t2, f_sub)
     d.text((6 + (sw - w1) / 2, 19), t1, font=f_top, fill=ink)
     d.text((6 + (sw - w2) / 2, 48), t2, font=f_sub, fill=ink)
 
-    rotated = layer.rotate(angle, resample=Image.NEAREST, expand=True)
+    if abs(angle) < 6:
+        layer = layer.resize((203, 79), Image.LANCZOS)
+    rotated = layer.rotate(angle, resample=Image.BICUBIC, expand=True)
     rw, rh = rotated.size
     img.paste(rotated, (int(cx - rw / 2), int(cy - rh / 2)), rotated)
 
@@ -246,28 +236,10 @@ def load_custom_art(art_spec: str, base_dir: Path):
         if p.exists():
             return Image.open(p).convert("RGBA")
     except Exception as exc:
-        print(f"[MBAI] 自定义像素立绘加载失败，已回退内置精灵: {exc}", file=sys.stderr)
+        print(f"[MBAI] 场景加载失败，已使用标准立绘: {exc}", file=sys.stderr)
+    else:
+        print("[MBAI] 未找到场景文件，已使用标准立绘", file=sys.stderr)
     return None
-
-
-def paste_cover_art(canvas: Image.Image, art_img: Image.Image, x: int, y: int, w: int, h: int, nearest: bool = False):
-    iw, ih = art_img.size
-    if not iw or not ih:
-        return
-    scale = max(w / iw, h / ih)
-    nw, nh = max(1, int(round(iw * scale))), max(1, int(round(ih * scale)))
-    resample = Image.NEAREST if (nearest or iw <= w) else Image.LANCZOS
-    resized = art_img.resize((nw, nh), resample)
-    left = max(0, (nw - w) // 2)
-    top = max(0, (nh - h) // 2)
-    cropped = resized.crop((left, top, left + w, top + h))
-    # Subtle 8-bit scanline polish
-    scanlines = Image.new("RGBA", cropped.size)
-    d = ImageDraw.Draw(scanlines)
-    for py in range(0, h, 4):
-        d.rectangle([0, py, w - 1, py], fill=(0, 0, 0, 26))
-    cropped.alpha_composite(scanlines)
-    canvas.paste(cropped, (x, y), cropped)
 
 
 def render_front(data: dict, payload: dict, base_dir: Path, cjk_path, mono_path, art_path: str = "", art_nearest: bool = False) -> Image.Image:
@@ -276,31 +248,12 @@ def render_front(data: dict, payload: dict, base_dir: Path, cjk_path, mono_path,
     is_ssr = sp["theme"] == "ssr"
     is_ur = sp["theme"] == "ur"
 
-    # Draw translucent highlights and scanlines onto an opaque base.
+    # Draw translucent highlights onto an opaque base.
     img = Image.new("RGB", (W, H), theme["bg"])
     draw = ImageDraw.Draw(img, "RGBA")
 
-    # Outer black frame & checkered pixel background
-    draw.rectangle([10, 10, W - 11, H - 11], fill=(3, 5, 12, 255))
-    draw.rectangle([22, 22, W - 23, H - 23], fill=hex_to_rgba(theme["bg"]))
-    alt = hex_to_rgba(theme["bgAlt"])
-    for y in range(26, H - 26, 32):
-        for x in range(26, W - 26, 32):
-            draw.rectangle([x, y, x + 15, y + 15], fill=alt)
-    # CRT scanlines
-    for y in range(24, H - 24, 4):
-        draw.rectangle([24, y, W - 25, y + 1], fill=(0, 0, 0, 38))
-
-    # SSR / UR holographic diagonal pixel sheen
-    if is_ssr or is_ur:
-        sheen1 = (56, 189, 248, 20) if is_ur else (250, 204, 21, 18)
-        sheen2 = (244, 114, 182, 18) if is_ur else (254, 240, 138, 13)
-        for i in range(-H, W + H, 96):
-            sc = sheen1 if (i // 96) % 2 == 0 else sheen2
-            for py in range(24, H - 24, 8):
-                px = int((i + py * 0.55) // 8) * 8
-                if 24 < px < W - 56:
-                    draw.rectangle([px, py, px + 31, py + 7], fill=sc)
+    draw.rectangle([10, 10, W - 11, H - 11], fill="#03050c")
+    draw.rectangle([22, 22, W - 23, H - 23], fill=theme["bg"])
 
     if is_ur:
         draw_rainbow_border(draw, 18, 18, W - 36, H - 36, 8)
@@ -317,178 +270,171 @@ def render_front(data: dict, payload: dict, base_dir: Path, cjk_path, mono_path,
 
     # Optional custom PNG frame overlay
     frame_rel = theme.get("frameFile")
-    if frame_rel:
+    if data["meta"].get("useCustomFrames") and frame_rel:
         frame_path = base_dir / frame_rel
         if frame_path.exists():
             frame_img = Image.open(frame_path).convert("RGBA").resize((W, H), Image.NEAREST)
             img.paste(frame_img, (0, 0), frame_img)
             draw = ImageDraw.Draw(img, "RGBA")
 
-    # Fonts
-    f_brand = load_font(mono_path or cjk_path, 23)
-    f_badge = load_font(cjk_path, 17)
-    f_camp = load_font(cjk_path, 16)
-    code_size = 44 if len(sp["id"]) > 9 else (52 if len(sp["id"]) > 6 else 62)
-    f_code = load_font(mono_path or cjk_path, code_size)
-    f_name = load_font(cjk_path, 32)
-    f_nick = load_font(cjk_path, 17)
-    f_quote = load_font(cjk_path, 18)
-    f_small = load_font(cjk_path, 14)
-    f_pill_val = load_font(cjk_path, 20)
-    f_sec = load_font(cjk_path, 16)
-    f_stat = load_font(cjk_path, 17)
-    f_pct = load_font(mono_path or cjk_path, 19)
-    f_verdict = load_font(cjk_path, 20)
-    f_ev = load_font(cjk_path, 18)
-    f_ev_num = load_font(mono_path or cjk_path, 14)
-    f_pair = load_font(cjk_path, 19)
+    # Match the browser's 900 x 1200 card. All graphics are in species.json.
+    art = data["layout"]
+    accent, border, paper = theme["accent"], theme["border"], theme["text"]
+    pale = theme["borderLight"]
+    index = data["species"].index(sp)
 
-    # Header bar
-    draw.text((52, 58), f"{data['meta']['brand']}  //  {sp['no']}", font=f_brand, fill=hex_to_rgba(theme["accent"]))
-    rarity_txt = "★ UR 0.1% ★" if is_ur else ("★ SSR HIDDEN ★" if is_ssr else f"[ {theme['shortLabel']} ]")
-    rb_w = int(max(150, text_width(draw, rarity_txt, f_badge) + 32))
-    draw_pixel_box(draw, W - 52 - rb_w, 52, rb_w, 38, theme["badgeBg"], theme["borderLight"], None, 4, 3)
-    rw = text_width(draw, rarity_txt, f_badge)
-    draw.text((W - 52 - rb_w + (rb_w - rw) / 2, 61), rarity_txt, font=f_badge, fill=hex_to_rgba(theme["badgeText"]))
+    def rect(x, y, w, h, color):
+        draw.rectangle((x, y, x+w-1, y+h-1), fill=color)
 
-    for px in range(48, W - 48, 14):
-        draw.rectangle([px, 102, px + 7, 104], fill=hex_to_rgba(theme["border"]))
+    def label(x, y, value, size, width, color=paper, align="left", heavy=False):
+        value = str(value)
+        font = load_font(cjk_path, size)
+        while size > 19 and text_width(draw, value, font) > width:
+            size -= 1
+            font = load_font(cjk_path, size)
+        value = ellipsis_line(draw, value, font, width)
+        left, top, right, bottom = draw.textbbox((0, 0), value, font=font)
+        offset = {"left": 0, "center": (right-left)//2, "right": right-left}[align]
+        pos = (x-left-offset, y-(top+bottom)//2)
+        draw.text(pos, value, font=font, fill=color)
+        if heavy:
+            draw.text((pos[0]+1, pos[1]), value, font=font, fill=color)
 
-    # Hero sprite / bespoke multimodal art showcase box
-    draw_pixel_box(draw, 48, 120, 236, 236, theme["panel"], theme["border"], theme["borderLight"], 8, 4)
-    art_img = load_custom_art(art_path or payload.get("customArt") or "", base_dir)
-    if art_img is not None:
-        paste_cover_art(img, art_img, 56, 128, 220, 220, nearest=art_nearest)
-        draw = ImageDraw.Draw(img, "RGBA")
-        glint = hex_to_rgba("#FEF08A" if (is_ssr or is_ur) else theme["borderLight"])
-        draw.rectangle([56, 128, 275, 347], outline=glint, width=2)
+    def grid(rows, palette, x, y, scale):
+        for j, row in enumerate(rows):
+            for i, ch in enumerate(row):
+                if ch in palette:
+                    rect(x+i*scale, y+j*scale, scale, scale, palette[ch])
+
+    def icon(name, x, y, scale, color):
+        grid(art["icons"][name], {"#": color, "w": "#fffde8"}, x, y, scale)
+
+    def word(string, x, y, scale, color, bold=0):
+        for ch in string.upper():
+            for j, bits in enumerate(art["type"][ch]):
+                for i in range(5):
+                    if bits & (16 >> i):
+                        rect(x+i*scale, y+j*scale, scale+bold, scale, color)
+            x += 6*scale + bold
+
+    def section(y, symbol, title):
+        icon(symbol, 52, y-18, 3, border)
+        label(103, y, title, 35, 285, border, heavy=True)
+        for pos in range(122+35*len(title), 846, 15):
+            rect(pos, y, 7, 4, hex_to_rgba(border, 146))
+
+    icon("alien", 50, 49, 4, border)
+    word("MBAI", 114, 51, 5, paper, 1)
+    word("·2026", 237, 51, 5, border, 1)
+    label(420, 69, f"#{index+1:03d} / 020", 29, 195, heavy=True)
+    draw_pixel_box(draw, 646, 44, 206, 48, border, notch=6)
+    badge = sp["rarity"]
+    step = 4 if len(badge)>3 else 5
+    medal = 38 if badge == "COMMON" else 0
+    x = 749 - ((len(badge)*6-1)*step + medal)//2
+    if medal:
+        icon("medal", x, 54, 4, theme["panel"])
+    word(badge, x+medal, 68-7*step//2, step, theme["panel"])
+
+    # Wide scenes have a clear left half for the name. Keep portrait uploads uncropped.
+    grid(art["sky"], theme["sky"], 45, 105, 5)
+    scene = load_custom_art(art_path or payload.get("customArt") or "", base_dir)
+    if scene is None:
+        sprite = sp["sprite"]
+        scale = 288 // len(sprite["grid"])
+        rect(541, 378, 218, 14, (16, 9, 28, 153))
+        grid(sprite["grid"], sprite["palette"], 506, 113, scale)
     else:
-        for gx in range(60, 276, 16):
-            draw.rectangle([gx, 128, gx, 348], fill=(255, 255, 255, 12))
-        for gy in range(132, 348, 16):
-            draw.rectangle([56, gy, 276, gy], fill=(255, 255, 255, 12))
-        draw_sprite(draw, sp["sprite"], 70, 142, 12)
+        wide = scene.width/scene.height >= 1.9
+        factor = min((810 if wide else 395)/scene.width, 315/scene.height)
+        w, h = max(1,round(scene.width*factor)), max(1,round(scene.height*factor))
+        scene = scene.resize((w, h), Image.NEAREST if art_nearest or factor>=1 else Image.LANCZOS)
+        img.paste(scene, ((450 if wide else 646)-w//2, 105+(315-h)//2), scene)
+        if wide:
+            for i in range(445):
+                rect(45+i, 105, 1, 315, (16,13,35,round(201*(1-i/445))))
 
-    # Hero right column
-    cp_w = int(min(540, text_width(draw, sp["camp"], f_camp) + 26))
-    draw_pixel_box(draw, 304, 120, cp_w, 34, theme["panel"], theme["border"], None, 4, 3)
-    draw.text((317, 128), ellipsis_line(draw, sp["camp"], f_camp, cp_w - 22), font=f_camp, fill=hex_to_rgba(theme["accent2"]))
+    code = sp["id"]
+    step = min(17, 365//(6*len(code)-1))
+    bold = 3 if step >= 11 else 1
+    x = 252-((6*len(code)-1)*step+len(code)*bold)//2
+    y = 215-7*step//2
+    word(code, x+5, y+9, step, "#130d1b", bold)
+    word(code, x, y+4, step, border, bold)
+    word(code, x, y, step, "#fff1c4", bold)
+    draw_pixel_box(draw, 75, 294, 354, 61, (21,15,33,235), notch=6)
+    for x in (92,396):
+        icon("star", x, 317, 3, border)
+    label(252, 325, sp["name"], 45, 272, accent, "center", True)
+    if payload.get("nickname"):
+        draw_pixel_box(draw, 75, 361, 354, 41, (21,15,33,219), notch=4)
+        label(252, 381, "@"+str(payload["nickname"]), 23, 338, paper, "center")
+    draw.rectangle((45,105,854,419), outline=border, width=3)
+    label(450, 456, f"“{sp['quote']}”", 35, 790, paper, "center", True)
+    for y in (489,753,1106):
+        rect(49,y,802,2,hex_to_rgba(border,120))
 
-    draw.text((309, 169), sp["id"], font=f_code, fill=(0, 0, 0, 255))
-    draw.text((304, 164), sp["id"], font=f_code, fill=hex_to_rgba("#FEF08A" if (is_ssr or is_ur) else theme["text"]))
-
-    draw.text((304, 236), sp["name"], font=f_name, fill=hex_to_rgba(theme["accent"]))
-    name_w = text_width(draw, sp["name"], f_name)
-    nick = str(payload.get("nickname") or "").strip()
-    if nick:
-        n_max = max(80, int(846 - (322 + name_w)))
-        draw.text((322 + name_w, 248), ellipsis_line(draw, f"@{nick}", f_nick, n_max), font=f_nick, fill=hex_to_rgba(theme["muted"]))
-
-    draw_pixel_box(draw, 304, 286, 548, 70, theme["panel"], theme["accent"], None, 4, 3)
-    q_lines = wrap_lines(draw, f"“{sp['quote']}”", f_quote, 516, 2)
-    if len(q_lines) == 1:
-        draw.text((320, 311), q_lines[0], font=f_quote, fill=hex_to_rgba(theme["text"]))
-    else:
-        draw.text((320, 297), q_lines[0], font=f_quote, fill=hex_to_rgba(theme["text"]))
-        draw.text((320, 323), q_lines[1], font=f_quote, fill=hex_to_rgba(theme["text"]))
-
-    # Year-End Wrapped strip
-    raw_late = str(payload.get("lateNight") or "").strip()
-    has_late = bool(raw_late) and raw_late.lower() not in {"未记录", "不详", "未知", "n/a", "none", "无"}
-    p1_label = "年度最晚时刻" if has_late else "2026 年度主旋律"
-    p1_val = raw_late if has_late else (payload.get("yearKeyword") or f"{sp['name']}担当")
-    p2_label = "年度高频口头禅"
-    p2_val = f"“{payload['catchphrase']}”" if payload.get("catchphrase") else "还没听到单曲循环"
-
-    draw_pixel_box(draw, 48, 374, 394, 68, theme["panel"], theme["border"], None, 4, 3)
-    draw_pixel_box(draw, 458, 374, 394, 68, theme["panel"], theme["border"], None, 4, 3)
-    draw.text((66, 385), p1_label, font=f_small, fill=hex_to_rgba(theme["muted"]))
-    draw.text((476, 385), p2_label, font=f_small, fill=hex_to_rgba(theme["muted"]))
-    draw.text((66, 409), ellipsis_line(draw, p1_val, f_pill_val, 358), font=f_pill_val, fill=hex_to_rgba(theme["accent"]))
-    draw.text((476, 409), ellipsis_line(draw, p2_val, f_pill_val, 358), font=f_pill_val, fill=hex_to_rgba(theme["text"]))
-
-    # 5-dim RPG stats
-    draw_pixel_box(draw, 48, 458, 804, 236, theme["panel"], theme["border"], theme["borderLight"], 6, 4)
-    draw.text((68, 474), "SILICON DIAGNOSIS // 硅基五维体检", font=f_sec, fill=hex_to_rgba(theme["accent2"]))
-
-    st = dict(sp["defaultStats"])
+    stats = dict(sp["defaultStats"])
     if isinstance(payload.get("stats"), dict):
-        st.update(payload["stats"])
-    stat_rows = [
-        ("Scaling 躺平度", st.get("scaling", 50), theme["accent2"]),
-        ("碳基显存健康", st.get("memory", 50), "#4ADE80"),
-        ("甲方抽象指数", st.get("abstract", 50), "#C084FC"),
-        ("碳硅亲密浓度", st.get("intimacy", 50), "#F472B6"),
-        ("奇点存活概率", st.get("survival", 50), "#EF4444" if int(st.get("survival", 50)) <= 25 else "#FACC15"),
-    ]
-    for idx, (label, val, col) in enumerate(stat_rows):
-        ry = 512 + idx * 32
-        clamped = max(0, min(100, int(round(float(val)))))
-        filled = int(round(clamped / 10))
-        draw.text((68, ry - 4), label, font=f_stat, fill=hex_to_rgba(theme["text"]))
+        stats.update(payload["stats"])
+    rows = [("moon","Scaling 躺平度","scaling"), ("chip","碳基显存健康","memory"),
+            ("alien","甲方抽象指数","abstract"), ("heart","碳硅亲密浓度","intimacy"),
+            ("bolt","奇点存活概率","survival")]
+    for i,(symbol, name, key) in enumerate(rows):
+        y = 514+i*37
+        tone = accent if i%2 else border
+        val = min(100,max(0,int(float(stats[key])+0.5)))
+        icon(symbol, 53, y-16, 3, tone)
+        label(104, y, name, 32, 212, heavy=True)
         for b in range(10):
-            bx = 232 + b * 52
-            by = ry - 6
-            if b < filled:
-                draw.rectangle([bx, by, bx + 43, by + 19], fill=hex_to_rgba(col), outline=(0, 0, 0, 255), width=2)
-                draw.rectangle([bx + 2, by + 2, bx + 41, by + 5], fill=(255, 255, 255, 90))
-            else:
-                draw.rectangle([bx, by, bx + 43, by + 19], fill=(255, 255, 255, 22), outline=(0, 0, 0, 255), width=2)
-        pct_txt = f"{clamped}%"
-        pw = text_width(draw, pct_txt, f_pct)
-        draw.text((832 - pw, ry - 5), pct_txt, font=f_pct, fill=hex_to_rgba(col))
+            on = b < (val+5)//10
+            x = 323+b*43
+            rect(x,y-12,36,24,tone if on else theme["bgAlt"])
+            rect(x,y-12,36,4 if on else 24,(255,255,255,72 if on else 16))
+            if on:
+                rect(x,y+8,36,4,(24,9,31,56))
+        label(848,y,f"{val}%",31,90,pale,"right",True)
+    label(54,699,"※ 奇点注记  "+(payload.get("survivalNote") or sp["defaultSurvivalNote"]),21,790,pale)
+    late = str(payload.get("lateNight") or "").strip()
+    recorded = late and late.lower() not in {"未记录","不详","未知","n/a","none","无"}
+    keyword = "年度最晚时刻  "+late if recorded else "年度主旋律  "+(payload.get("yearKeyword") or sp["name"]+"担当")
+    phrase = f"“{payload['catchphrase']}”" if payload.get("catchphrase") else "还没听到单曲循环"
+    label(54,732,keyword,21,370,accent)
+    label(846,732,"口头禅  "+phrase,21,409,paper,"right")
 
-    surv_note = payload.get("survivalNote") or sp.get("defaultSurvivalNote") or ""
-    if surv_note:
-        draw.text((68, 667), ellipsis_line(draw, f"※ 奇点注记：{surv_note}", f_small, 764), font=f_small, fill=hex_to_rgba(theme["muted"]))
+    section(786,"skull","硅基观测判词")
+    verdict = " ".join((payload.get("verdict") or sp["verdict"]).splitlines())
+    for size in range(34,21,-1):
+        lines = wrap_lines(draw, verdict, load_font(cjk_path,size), 792, 3)
+        if "".join(lines) == verdict:
+            break
+    for i,value in enumerate(lines):
+        label(54,831+37*i,value,size,792)
+    section(956,"chat","呈堂证供")
+    stamps = []
+    for sid in (payload.get("stamps") or [])[:2]:
+        stamp = next((s for s in data["stamps"] if s["id"]==sid or s["label"].lower()==str(sid).lower()),None)
+        if stamp:
+            stamps.append(stamp)
+    evidence = payload.get("evidence") or ["暂无可引用的对话片段，本次为趣味判定"]
+    for i,value in enumerate(evidence[:3]):
+        icon("flag",61,991+39*i,3,border)
+        label(94,1001+39*i,value,31,500 if stamps else 745)
+    for i,stamp in enumerate(stamps):
+        y,angle = (1032,10) if len(stamps)==1 else (980+i*83,3 if i==0 else -3)
+        draw_stamp_overlay(img,stamp,727,y,angle,sp["hidden"],cjk_path,mono_path)
 
-    # Verdict
-    draw_pixel_box(draw, 48, 710, 804, 174, theme["panel"], theme["border"], None, 6, 4)
-    draw.text((68, 726), "AGENT VERDICT // 硅基观测判词", font=f_sec, fill=hex_to_rgba(theme["accent"]))
-    v_lines = wrap_lines(draw, payload.get("verdict") or sp["verdict"], f_verdict, 760, 4)
-    for i, line in enumerate(v_lines):
-        draw.text((68, 756 + i * 30), line, font=f_verdict, fill=hex_to_rgba(theme["text"]))
-
-    # Evidence
-    draw_pixel_box(draw, 48, 900, 804, 164, theme["panel"], theme["border"], None, 6, 4)
-    draw.text((68, 916), "EVIDENCE LOG // 呈堂证供", font=f_sec, fill=hex_to_rgba(theme["accent2"]))
-    ev_list = payload.get("evidence") or ["暂无可引用的对话片段，本次为趣味判定"]
-    for i, ev in enumerate(ev_list[:3]):
-        ey = 950 + i * 34
-        draw.rectangle([68, ey, 102, ey + 22], fill=hex_to_rgba(theme["accent"]))
-        draw.text((75, ey + 3), f"0{i + 1}", font=f_ev_num, fill=(9, 13, 26, 255))
-        draw.text((114, ey + 1), ellipsis_line(draw, ev, f_ev, 718), font=f_ev, fill=hex_to_rgba(theme["text"]))
-
-    # Footer
-    draw_pixel_box(draw, 48, 1080, 804, 72, theme["badgeBg"], theme["accent"], None, 6, 3)
-    pair = sp["pair"]
-    draw.text(
-        (66, 1091),
-        ellipsis_line(draw, f"相爱相杀认亲 · 【{pair['type']}】 {pair['targetId']}（{pair['targetName']}）", f_pair, 610),
-        font=f_pair,
-        fill=hex_to_rgba("#FEF08A"),
-    )
-    draw.text((66, 1122), ellipsis_line(draw, pair["desc"], f_small, 610), font=f_small, fill=hex_to_rgba(theme["badgeText"]))
-    bw1 = text_width(draw, "MBAI 2026", f_sec)
-    bw2 = text_width(draw, "碳基物种认证", f_small)
-    draw.text((834 - bw1, 1095), "MBAI 2026", font=f_sec, fill=hex_to_rgba(theme["accent"]))
-    draw.text((834 - bw2, 1121), "碳基物种认证", font=f_small, fill=hex_to_rgba(theme["badgeText"]))
-
-    # Floating stamps
-    stamp_ids = (payload.get("stamps") or [])[:2]
-    for idx, sid in enumerate(stamp_ids):
-        st_obj = next(
-            (s for s in data["stamps"] if s["id"] == sid or s["label"].lower() == str(sid).lower()),
-            None,
-        )
-        if not st_obj:
-            continue
-        if idx == 0:
-            draw_stamp_overlay(img, st_obj, 738, 892, 11, is_ssr or is_ur, cjk_path, mono_path)
-        else:
-            draw_stamp_overlay(img, st_obj, 486, 892, -8, is_ssr or is_ur, cjk_path, mono_path)
-
+    draw_pixel_box(draw,52,1120,54,35,border,notch=3)
+    group = sp["theme"].upper() if sp["hidden"] else f"{index//4+1:02d}"
+    label(79,1138,group,23,50,theme["panel"],"center",True)
+    label(121,1138,sp["camp"],26,555,pale)
+    i = 0
+    while i < 51:
+        width = min(51-i,[1,1,2,1,3,1,2][i%7])
+        rect(697+3*i,1124,3*width,26,border)
+        i += width+1
     return img
+
 
 
 REPORT_TITLES = ("年度主旋律", "出没时刻", "对话回放", "高光与翻车", "碳硅年度账单")
@@ -533,7 +479,7 @@ span{{color:var(--tone);font-size:22px}}
 h2{{font-size:clamp(22px,3.5vw,30px);line-height:1.35;margin:0;color:var(--ink)}}
 p{{white-space:pre-line;margin:12px 0 0}}
 figure{{margin:38px auto 0;text-align:center}}
-img{{display:block;width:100%;max-width:460px;height:auto;margin:20px auto}}
+img{{display:block;width:100%;max-width:520px;height:auto;margin:20px auto}}
 .save{{display:inline-block;text-decoration:none;background:var(--ink);color:#090b16;
  padding:10px 24px;box-shadow:4px 4px var(--tone);font-weight:bold}}
 @media(max-width:620px){{body{{font-size:16px}}article div{{width:auto}}article:after{{width:110px;top:0;right:-34px}}
@@ -560,7 +506,7 @@ def main():
     parser.add_argument("--species", help="快捷演示模式：直接指定物种 ID（如 KING / 404 / ZZZZ）")
     parser.add_argument("--stamp", action="append", default=[], help="演示模式下附加印章（如 --stamp ATM-er）")
     parser.add_argument("--nickname", default="碳基观测样本", help="演示模式下用户昵称")
-    parser.add_argument("--art", default="", help="多模态生成的专属像素立绘图片路径（叠加进立绘橱窗，替换默认 16x16 精灵）")
+    parser.add_argument("--art", default="", help="用户 Agent 创作的场景横幅（18:7，角色在右侧）或方形像素立绘")
     parser.add_argument("--art-nearest", action="store_true", help="对专属像素立绘强制使用最近邻像素缩放")
     parser.add_argument("--font", default="", help="手动指定中文字体路径")
     parser.add_argument("--out", default="", help="输出 PNG 路径")

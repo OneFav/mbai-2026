@@ -204,6 +204,8 @@
       border: 3px solid #334155;
       background: var(--panel2);
       padding: 12px 10px;
+      min-width: 0;
+      overflow-wrap: anywhere;
       text-decoration: none;
       color: var(--text);
       display: flex;
@@ -216,13 +218,14 @@
     }
     .dex-item:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 #000; }
     .dex-item canvas {
-      width: 64px;
-      height: 64px;
+      width: min(144px, 100%);
+      height: auto;
+      aspect-ratio: 1;
       image-rendering: pixelated;
     }
     .dex-code {
       font-weight: 900;
-      font-size: 15px;
+      font-size: 18px;
       color: var(--accent);
     }
     .dex-name {
@@ -315,7 +318,7 @@
 
   <div class="toast" id="toast">已复制！快发给你的主力 AI 吧</div>
 
-  <script src="data/species.js"></script>
+  <script src="data/species.js?v=3"></script>
   <script>
     (function () {
       let DATA = window.MBAI_DATA || null;
@@ -353,7 +356,7 @@
         const ctx = canvas.getContext('2d');
         ctx.imageSmoothingEnabled = false;
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        const scale = 4;
+        const scale = canvas.width / sprite.grid.length;
         const { palette, grid } = sprite;
         for (let r = 0; r < grid.length; r++) {
           for (let c = 0; c < grid[r].length; c++) {
@@ -389,6 +392,8 @@
           a.href = locked ? 'javascript:void(0)' : `card.html?demo=${encodeURIComponent(sp.id)}`;
           if (!locked) {
             a.style.borderColor = theme.border;
+            a.style.backgroundColor = theme.bgAlt;
+            a.title = sp.character.title + ' · ' + sp.character.traits.join(' / ');
           } else {
             a.addEventListener('click', e => {
               e.preventDefault();
@@ -397,10 +402,13 @@
           }
 
           const cv = document.createElement('canvas');
-          cv.width = 64;
-          cv.height = 64;
+          cv.width = cv.height = locked ? 64 : 144;
           if (locked) drawMysteryLock(cv);
-          else drawMiniSprite(cv, sp.sprite);
+          else {
+            cv.setAttribute('role', 'img');
+            cv.setAttribute('aria-label', sp.character.title);
+            drawMiniSprite(cv, sp.sprite);
+          }
 
           const code = document.createElement('div');
           code.className = 'dex-code';
@@ -453,8 +461,20 @@
           try {
             const obj = JSON.parse(raw);
             delete obj.report; // 年终报告不写入制卡链接
-            const encoded = encodeBase64UrlUtf8(JSON.stringify(obj));
-            window.location.href = `card.html#d=${encoded}`;
+            const {customArt, ...cardFields} = obj;
+            const encoded = encodeBase64UrlUtf8(JSON.stringify(cardFields));
+            let slot = '';
+            if (customArt) {
+              try {
+                const key = crypto.randomUUID();
+                sessionStorage.setItem('mbai-art-' + key, customArt);
+                slot = '&art=' + key;
+              } catch (_) {
+                showToast('场景太大或临时存储不可用，请在卡面页粘贴 JSON');
+                return;
+              }
+            }
+            window.location.href = 'card.html#d=' + encoded + slot;
           } catch (err) {
             alert('JSON 格式有误，请确认是否复制完整：\n' + err.message);
           }
@@ -469,7 +489,7 @@
 
         if (window.location.protocol.startsWith('http')) {
           try {
-            const r = await fetch('data/species.json');
+            const r = await fetch('data/species.json?v=3');
             if (r.ok) DATA = await r.json();
           } catch (_) {}
         }

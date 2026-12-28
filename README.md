@@ -2,10 +2,13 @@
 
 > 把一句话连同链接发给能读网页、生成文件的 Agent，它会根据已有对话和可用记忆，在同一条回复中直接交付《2026 人机年终报告》网页与可单独下载的 900×1200 像素物种卡 PNG。
 
-## ✨ 核心设计理念：美术给自由度 × 产出固定且顶配
+## 官方角色与专属场景
 
-- **美术创作自由**：强多模态 Agent（Antigravity / ChatGPT / Gemini / Claude / OpenClaw）可根据对用户的真实记忆与工位黑历史，**自由创作独一无二的 16-bit 像素角色立绘**（通过 `--art avatar.png` 或 `customArt` 字段无缝合成进卡面立绘窗，也可在 `card.html` 点「🎨 换专属像素立绘」本地替换），拒绝千篇一律。
-- **产出固定且顶配**：严格锁定 **`900 × 1200` 3:4 竖版 PNG**、6 大阵营/SSR 鎏金/UR 虹彩全息像素边框、零乱码锐利中文排版、7 大标准信息模块与倾斜 `ATM-er` 红色橡胶印章，上传企业钉钉问卷后画质与版式全员统一。
+[全员图鉴](assets/roster.png) · [20 张透明立绘和特征标注](characters.md) · [OJBK 正反面预览](https://onefav.github.io/mbai-2026/card.html?demo=OJBK&stamp=1)
+
+- **角色身份固定**。每个物种有独立的轮廓、色块和配饰。`data/species.json` 里的 `character` 记录名称、三条特征与 PNG 相对路径。`sprite` 保存同一份 48×48 可编辑像素稿，点号为透明，其他字符按 `palette` 着色。标准 PNG 按整数倍放大至 768×768。
+- **场景由用户的 Agent 创作**。依照 `prompt.md` 选择一个真实互动，为角色重绘动作、表情和环境。使用 18∶7 无字横幅，左半留给大标题，主角放在右侧。Python 用 `--art scene.png`，网页支持本地 `customArt` 图像数据或「换专属场景」。仍兼容旧版方形图。没有新场景时使用标准立绘。
+- **统一排版**。900×1200 正面保留大幅横图、像素代号、分段属性条和大字正文，卡背展示配对角色及印章说明。网页与 Python 共用调色板、像素字形和图标。
 
 ---
 
@@ -16,11 +19,14 @@ mbai-2026/
 ├── index.html            # 活动首页：一键复制短 Prompt + JSON 兜底制卡台 + 20 物种图鉴墙
 ├── card.html             # 8-bit 像素风卡面渲染器（支持 3D 翻面卡背 + 一键导出 900×1200 PNG）
 ├── prompt.md             # 托管在公网给 Agent 直接读取的主控协议（依据现有对话判定物种，直接交付报告网页和 PNG）
+├── characters.md         # 标准角色特征和 PNG 索引
 ├── report-template.md    # 网易云音乐风格《2026 人机年终报告》模版（含无记忆/无时间戳诚实兜底规则）
 ├── render_card.py        # 一次生成 PNG 和内嵌同一张卡的独立 HTML 报告
 ├── data/
 │   ├── species.json      # 单一数据源：20 张牌组（16 常见 + 4 隐藏）、像素精灵、10 组相爱相杀、4 枚印章
 │   └── species.js        # 离线/本地双击兼容脚本（修改 species.json 后重新同步即可）
+├── assets/characters/    # 每个角色的独立透明立绘
+├── assets/roster.png     # 20 人全员图鉴，含隐藏款
 └── assets/frames/        # 可选自定义 PNG 卡框底图槽位（留空则自动用内置 8-bit 像素框）
 ```
 
@@ -61,10 +67,10 @@ git push -u origin main
 
 ## 🛠️ 本地测试方式
 
-- **浏览器直接预览**：双击打开 `index.html` 或 `card.html`（已做 `file://` 免 CORS 兼容），可在页面底部下拉框切换预览全部 **20 张物种卡 + 16×16 像素精灵 + `ATM-er` 红色印章 + 卡背翻面 + 一键导出 PNG**。
-- **Python 命令行直出 PNG**（需安装 `pip install pillow`，支持挂载多模态定制像素立绘 `--art`）：
+- **浏览器直接预览**：双击打开 `index.html` 或 `card.html`（已做 `file://` 免 CORS 兼容），可在页面底部下拉框切换预览全部 **20 张物种卡 + 48×48 标准立绘 + `ATM-er` 红色印章 + 卡背翻面 + 一键导出 PNG**。
+- **Python 命令行直出 PNG**（需安装 `pip install pillow`，可选用专属场景参数 `--art`）：
   ```bash
-  python3 render_card.py --species KING --stamp ATM-er --art avatar.png --out MBAI_2026_KING.png
+  python3 render_card.py --species KING --stamp ATM-er --out MBAI_2026_KING.png
   ```
 
 - **同时生成两份成品**。按 `prompt.md` 填写 `mbai_payload.json`，其中 `report` 应按 `report-template.md` 的顺序包含五段正文。安装 Pillow 并确保有中文字体，运行以下命令。
