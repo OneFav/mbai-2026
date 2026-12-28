@@ -363,7 +363,7 @@
           verdict: sp.verdict,
           evidence: [
             `2026 高频表现完全命中「${sp.name}」图鉴特征`,
-            '面对 AI 追问时的自首供词与历史日志严丝合缝',
+            '硅基搭档已从对话里认出你的画风',
             '硅基观测员已将该样本录入年度精选档案'
           ],
           stamps: withStamp ? ['ATM-er'] : [],
@@ -799,7 +799,7 @@
         const pill1Label = hasValidLate ? '☾ 年度最晚时刻' : '♪ 2026 年度主旋律';
         const pill1Val = hasValidLate ? rawLate : (payload.yearKeyword || sp.name + '担当');
         const pill2Label = '💬 年度高频口头禅';
-        const pill2Val = payload.catchphrase ? `“${payload.catchphrase}”` : `“${sp.quote.slice(0, 10)}…”`;
+        const pill2Val = payload.catchphrase ? `“${payload.catchphrase}”` : '还没听到单曲循环';
 
         drawPixelBox(ctx, 48, 374, 394, 68, theme.panel, theme.border, null, 4, 3);
         drawPixelBox(ctx, 458, 374, 394, 68, theme.panel, theme.border, null, 4, 3);
@@ -901,7 +901,7 @@
 
         const evList = Array.isArray(payload.evidence) && payload.evidence.length
           ? payload.evidence.slice(0, 3)
-          : ['已通过 2026 MBAI 硅基匿名观测', '历史对话特征高度吻合该物种', '待上传企业钉钉问卷存档'];
+          : ['暂无可引用的对话片段，本次为趣味判定'];
 
         evList.forEach((ev, i) => {
           const ey = 960 + i * 34;

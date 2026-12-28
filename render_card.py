@@ -398,7 +398,7 @@ def render_front(data: dict, payload: dict, base_dir: Path, cjk_path, mono_path,
     p1_label = "年度最晚时刻" if has_late else "2026 年度主旋律"
     p1_val = raw_late if has_late else (payload.get("yearKeyword") or f"{sp['name']}担当")
     p2_label = "年度高频口头禅"
-    p2_val = f"“{payload['catchphrase']}”" if payload.get("catchphrase") else f"“{sp['quote'][:10]}…”"
+    p2_val = f"“{payload['catchphrase']}”" if payload.get("catchphrase") else "还没听到单曲循环"
 
     draw_pixel_box(draw, 48, 374, 394, 68, theme["panel"], theme["border"], None, 4, 3)
     draw_pixel_box(draw, 458, 374, 394, 68, theme["panel"], theme["border"], None, 4, 3)
@@ -452,11 +452,7 @@ def render_front(data: dict, payload: dict, base_dir: Path, cjk_path, mono_path,
     # Evidence
     draw_pixel_box(draw, 48, 900, 804, 164, theme["panel"], theme["border"], None, 6, 4)
     draw.text((68, 916), "EVIDENCE LOG // 呈堂证供", font=f_sec, fill=hex_to_rgba(theme["accent2"]))
-    ev_list = payload.get("evidence") or [
-        "已通过 2026 MBAI 硅基匿名观测",
-        "历史对话特征高度吻合该物种",
-        "待上传企业钉钉问卷存档",
-    ]
+    ev_list = payload.get("evidence") or ["暂无可引用的对话片段，本次为趣味判定"]
     for i, ev in enumerate(ev_list[:3]):
         ey = 950 + i * 34
         draw.rectangle([68, ey, 102, ey + 22], fill=hex_to_rgba(theme["accent"]))
@@ -495,7 +491,7 @@ def render_front(data: dict, payload: dict, base_dir: Path, cjk_path, mono_path,
     return img
 
 
-REPORT_TITLES = ("年度主旋律", "出没时刻", "循环播放的三句话", "高光与翻车", "碳硅年度账单")
+REPORT_TITLES = ("年度主旋律", "出没时刻", "对话回放", "高光与翻车", "碳硅年度账单")
 
 
 def render_report(payload, sp, theme, png_path):
@@ -597,7 +593,7 @@ def main():
             "verdict": sp["verdict"],
             "evidence": [
                 f"2026 高频表现完全命中「{sp['name']}」图鉴特征",
-                "面对 AI 追问时的自首供词与日志严丝合缝",
+                "硅基搭档已从对话里认出你的画风",
                 "已生成高清 PNG 准备上传企业钉钉问卷",
             ],
             "stamps": args.stamp,

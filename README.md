@@ -1,6 +1,6 @@
 # MBAI · 2026 碳基人格观测计划
 
-> 把一句话连同链接发给能读网页、生成文件的 Agent，回答 3～4 个问题，即可在同一条回复中收到《2026 人机年终报告》网页与可单独下载的 900×1200 像素物种卡 PNG。
+> 把一句话连同链接发给能读网页、生成文件的 Agent，它会根据已有对话和可用记忆，在同一条回复中直接交付《2026 人机年终报告》网页与可单独下载的 900×1200 像素物种卡 PNG。
 
 ## ✨ 核心设计理念：美术给自由度 × 产出固定且顶配
 
@@ -15,7 +15,7 @@
 mbai-2026/
 ├── index.html            # 活动首页：一键复制短 Prompt + JSON 兜底制卡台 + 20 物种图鉴墙
 ├── card.html             # 8-bit 像素风卡面渲染器（支持 3D 翻面卡背 + 一键导出 900×1200 PNG）
-├── prompt.md             # 托管在公网给 Agent 直接读取的主控协议（静默初筛 + 提问 + 回复报告网页和 PNG）
+├── prompt.md             # 托管在公网给 Agent 直接读取的主控协议（依据现有对话判定物种，直接交付报告网页和 PNG）
 ├── report-template.md    # 网易云音乐风格《2026 人机年终报告》模版（含无记忆/无时间戳诚实兜底规则）
 ├── render_card.py        # 一次生成 PNG 和内嵌同一张卡的独立 HTML 报告
 ├── data/
@@ -37,11 +37,7 @@ mbai-2026/
 ```bash
 python3 -c "import json; d=json.load(open('data/species.json')); open('data/species.js','w').write('window.MBAI_DATA = '+json.dumps(d,ensure_ascii=False,indent=2)+';\n')"
 ```
-> **钉钉问卷题目建议**：
-> 1. 花名 / 部门（可选匿名）
-> 2. 你的 MBAI 物种（下拉单选 20 种，方便后台一键统计全司分布！）
-> 3. 是否触发 `ATM-er` 等附加诊断印章（多选）
-> 4. **上传你的 MBAI 像素风卡面 PNG**（图片上传题）
+> 钉钉活动只需保留卡面 PNG 上传入口，物种和印章已印在卡面上。
 
 ### 2. 推送到公开 GitHub 仓库并开启 GitHub Pages
 ```bash
