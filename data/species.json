@@ -2124,7 +2124,7 @@
       "verdict": "你根本不是在找 AI 助手，你是在全网寻找赛博亲妈。连怎么截图、压缩包怎么解压、今天穿啥都要一步步哄着喂饭，每次答完 Agent 都想顺手给你掖好被角。",
       "pair": {
         "type": "反义",
-        "targetId": "SOTA-Human",
+        "targetId": "SOTA",
         "targetName": "梦中情户",
         "desc": "一个连解压文件都要哄着喂饭的赛博巨婴，一个自带完整日志的顶级甲方白月光"
       },
@@ -2455,7 +2455,7 @@
       }
     },
     {
-      "id": "SOTA-Human",
+      "id": "SOTA",
       "no": "UR.001",
       "name": "梦中情户",
       "camp": "UR 0.1% 传说物种",
@@ -2575,7 +2575,7 @@
           "金色额饰，深蓝星瞳，白鬃呈尖瓣状",
           "深空蓝短斗篷，带金色镶边与青色棱镜胸针"
         ],
-        "portrait": "assets/characters/20-sota-human.png"
+        "portrait": "assets/characters/20-sota.png"
       }
     }
   ],

@@ -308,7 +308,7 @@
 
   <div class="toast" id="toast">已保存 PNG 卡面！</div>
 
-  <script src="data/species.js?v=4"></script>
+  <script src="data/species.js?v=5"></script>
   <script src="card-fields.js"></script>
   <script src="card-renderer.js?v=5"></script>
   <script>
@@ -480,7 +480,7 @@
         // Try fresh JSON if over HTTP, fallback gracefully to species.js
         if (window.location.protocol.startsWith('http') && !window.__MBAI_INLINE_DATA__) {
           try {
-            const resp = await fetch('data/species.json?v=4');
+            const resp = await fetch('data/species.json?v=5');
             if (resp.ok) DATA = await resp.json();
           } catch (_) {}
         }
