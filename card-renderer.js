@@ -1,5 +1,11 @@
 // Shared by the card preview and the offline letter. Run sync_letter.py after edits.
-function createMBAICardRenderer(DATA) {
+async function createMBAICardRenderer(DATA) {
+  // Decode once before either canvas is painted, including the first PNG export.
+  const mark = DATA.layout.zbar;
+  const logo = new Image();
+  logo.src = 'data:image/png;base64,' + mark.png;
+  await logo.decode();
+
   const CJK_FONT = '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif';
   const MONO_FONT = '"SF Mono", "JetBrains Mono", Menlo, Consolas, "Courier New", monospace';
 
@@ -305,13 +311,8 @@ function createMBAICardRenderer(DATA) {
     ctx.strokeRect(45,top,810,315);
   }
 
-  function barcode(ctx, theme) {
-    ctx.fillStyle=theme.border;
-    for(let i=0; i<51;) {
-      const n=Math.min(51-i,[1,1,2,1,3,1,2][i%7]);
-      ctx.fillRect(697+3*i,1124,n*3,26);
-      i+=n+1;
-    }
+  function drawZbar(ctx) {
+    ctx.drawImage(logo, mark.x, mark.y);
   }
 
   function renderFront(ctx, sp, payload, art, frame) {
@@ -374,7 +375,7 @@ function createMBAICardRenderer(DATA) {
     drawPixelBox(ctx,52,1120,54,35,t.border,null,null,3);
     text(ctx,sp.hidden?sp.theme.toUpperCase():'0'+(1+Math.floor(index/4)),79,1138,50,23,t.panel,'center',900);
     text(ctx,sp.camp,121,1138,555,26,t.borderLight);
-    barcode(ctx,t);
+    drawZbar(ctx);
   }
 
   function renderBack(ctx,sp,payload,frame) {
@@ -408,7 +409,7 @@ function createMBAICardRenderer(DATA) {
       lines.forEach((line,i)=>ctx.fillText(line,450,947+(i-(lines.length-1)/2)*56));
       text(ctx,(payload.sender||'你的 AI 搭档')+'   ×   MBAI   /   2026',450,1069,750,24,t.accent,'center');
       text(ctx,'16 COMMON   /   3 SSR   /   1 UR',51,1136,620,23,t.borderLight);
-      barcode(ctx,t);
+      drawZbar(ctx);
       return;
     }
     sectionTitle(ctx,807,'medal','附加诊断印章档案',t);
@@ -426,7 +427,7 @@ function createMBAICardRenderer(DATA) {
     icon(ctx,'cards',75,1044,3,t.accent);
     text(ctx,'拿着这张卡去现场找你的相爱相杀对象认亲 / 对线吧！',145,1067,690,25,t.text);
     text(ctx,'16 COMMON   /   3 SSR   /   1 UR',51,1136,620,23,t.borderLight);
-    barcode(ctx,t);
+    drawZbar(ctx);
   }
   return {findSpecies, renderFront, renderBack};
 }

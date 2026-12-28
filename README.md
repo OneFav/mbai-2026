@@ -6,7 +6,7 @@
 
 ## 写信与拆礼物
 
-Agent 先根据已有的共同记忆写信，写完才切成 3～5 章，标题、语气、篇幅和内容完全自由。鼓励选择更适合收信人的场景或全新设计。雪夜、信封、邮票和礼物盒是一套可直接离线运行的默认方案。公开预览只用虚构故事。
+Agent 先根据已有的共同记忆写信，写完才切成 3～5 章，标题、语气、篇幅和内容完全自由。鼓励选择更适合收信人的场景或全新设计。雪夜、信封、邮票和礼物盒是一套可直接离线运行的默认方案。也鼓励 Agent 把真实的旧约定或共同玩笑藏在信纸上，让收信人自己发现。公开预览只用虚构故事。
 
 署名之后才出现礼盒，主动拆开后才能看到角色、赠言、翻面与保存按钮。成品 HTML 内嵌图片和制卡代码。正文、赠言、背景图和原图都不会写进备用制卡链接。
 
@@ -38,6 +38,7 @@ mbai-2026/
 │   ├── species.json      # 单一数据源：20 张牌组（16 常见 + 4 隐藏）、像素精灵、10 组相爱相杀、4 枚印章
 │   └── species.js        # 离线/本地双击兼容脚本（运行 python3 sync_letter.py 同步）
 ├── assets/characters/    # 每个角色的独立透明立绘
+├── assets/zbar-white.png # 108×44 透明白标，用于正反面右下角
 ├── assets/roster.png     # 20 人全员图鉴，含隐藏款
 └── assets/frames/        # 可选自定义 PNG 卡框底图槽位（留空则自动用内置 8-bit 像素框）
 ```
@@ -51,7 +52,7 @@ mbai-2026/
 ```json
 "dingtalkFormUrl": "https://你的钉钉问卷链接"
 ```
-修改了 `data/species.json` 或 `card-renderer.js` 后，运行 `python3 sync_letter.py`。该命令同步离线脚本和 `letter.html` 中标注为 CATALOG、CANVAS 的两个内嵌区块，保留其他设计与示例信件。
+修改了 `data/species.json`、`assets/zbar-white.png` 或 `card-renderer.js` 后，运行 `python3 sync_letter.py`。该命令把标志嵌入物种数据，再同步离线脚本和 `letter.html` 中标注为 CATALOG、CANVAS 的两个内嵌区块，保留其他设计与示例信件。
 
 > 钉钉活动只需保留卡面 PNG 上传入口，物种和印章已印在卡面上。
 

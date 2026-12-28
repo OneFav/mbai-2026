@@ -320,7 +320,7 @@
 
   <div class="toast" id="toast">已复制！快发给你的主力 AI 吧</div>
 
-  <script src="data/species.js?v=3"></script>
+  <script src="data/species.js?v=4"></script>
   <script src="card-fields.js"></script>
   <script>
     (function () {
@@ -492,7 +492,7 @@
 
         if (window.location.protocol.startsWith('http')) {
           try {
-            const r = await fetch('data/species.json?v=3');
+            const r = await fetch('data/species.json?v=4');
             if (r.ok) DATA = await r.json();
           } catch (_) {}
         }

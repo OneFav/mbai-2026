@@ -428,11 +428,9 @@ def render_front(data: dict, payload: dict, base_dir: Path, cjk_path, mono_path,
     group = sp["theme"].upper() if sp["hidden"] else f"{index//4+1:02d}"
     label(79,1138,group,23,50,theme["panel"],"center",True)
     label(121,1138,sp["camp"],26,555,pale)
-    i = 0
-    while i < 51:
-        width = min(51-i,[1,1,2,1,3,1,2][i%7])
-        rect(697+3*i,1124,3*width,26,border)
-        i += width+1
+    mark = art["zbar"]
+    with Image.open(io.BytesIO(base64.b64decode(mark["png"]))) as logo:
+        img.paste(logo, (mark["x"], mark["y"]), logo)
     return img
 
 

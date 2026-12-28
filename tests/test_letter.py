@@ -75,6 +75,33 @@ class LetterTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 renderer.prepare_letter(p, DATA)
 
+    def test_zbar_footer(self):
+        mark = DATA["layout"]["zbar"]
+        png = (ROOT / "assets/zbar-white.png").read_bytes()
+        self.assertEqual(base64.b64decode(mark["png"]), png)
+        with Image.open(io.BytesIO(png)) as logo:
+            self.assertEqual(logo.size, (108, 44))
+            self.assertEqual(logo.mode, "RGBA")
+            self.assertEqual(logo.getchannel("A").getextrema(), (0, 255))
+            self.assertEqual(mark["x"] + logo.width, 848)
+            self.assertGreater(mark["y"], 1108)
+            self.assertLess(mark["y"] + logo.height, 1167)
+
+    def test_export_includes_zbar(self):
+        cjk = renderer.find_cjk_font()
+        if not cjk:
+            self.skipTest("The PNG exporter needs a CJK font")
+        p = payload()
+        card = renderer.render_front(DATA, p, ROOT, cjk, renderer.find_mono_font())
+        sp = renderer.find_species(DATA, p["speciesId"])
+        bg = DATA["themes"][sp["theme"]]["bg"]
+        # Cover the whole former barcode area, including the empty space left of the logo.
+        expected = Image.new("RGB", (151, 44), bg)
+        with Image.open(ROOT / "assets/zbar-white.png") as logo:
+            expected.paste(logo, (43, 0), logo)
+        actual = card.crop((697, 1115, 848, 1159))
+        self.assertTrue(actual.tobytes() == expected.tobytes(), "Incorrect card footer")
+
     def test_custom_background(self):
         file = ROOT / "assets/characters/03-bird.png"
         data_uri = renderer.background_image(file)
