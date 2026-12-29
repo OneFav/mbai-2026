@@ -1,4 +1,20 @@
 // Shared by the card preview and the offline letter. Run sync_letter.py after edits.
+function requireMBAIStats(payload) {
+  const stats = payload?.stats;
+  if (!stats || typeof stats !== 'object' || Array.isArray(stats)) {
+    throw Error('缺少 stats，请让 Agent 按人格问卷逐项评分。');
+  }
+  const scores = {};
+  for (const key of ['scaling','memory','abstract','intimacy','survival']) {
+    const value = stats[key];
+    if (!Object.hasOwn(stats, key) || !Number.isInteger(value) || value < 0 || value > 100) {
+      throw Error('stats.' + key + ' 必须是 0～100 的整数，请让 Agent 按人格问卷补全。');
+    }
+    scores[key] = value;
+  }
+  return scores;
+}
+
 async function createMBAICardRenderer(DATA) {
   // Decode once before either canvas is painted, including the first PNG export.
   const mark = DATA.layout.zbar;
@@ -316,6 +332,15 @@ async function createMBAICardRenderer(DATA) {
   }
 
   function renderFront(ctx, sp, payload, art, frame) {
+    drawFront(ctx, sp, payload, art, frame, requireMBAIStats(payload));
+  }
+
+  // Only the public preview calls this. A JSON flag cannot bypass scoring.
+  function renderSampleFront(ctx, sp, payload, art, frame) {
+    drawFront(ctx, sp, payload, art, frame, null);
+  }
+
+  function drawFront(ctx, sp, payload, art, frame, stats) {
     const t = DATA.themes[sp.theme];
     const index = DATA.species.indexOf(sp);
     drawBackgroundBase(ctx,900,1200,t,sp.theme==='ssr',sp.theme==='ur');
@@ -324,25 +349,25 @@ async function createMBAICardRenderer(DATA) {
     cover(ctx,sp,t,payload,art);
     text(ctx,`“${payload.cardQuote||sp.quote}”`,450,456,790,35,t.text,'center',800);
     rule(ctx,489,t);
-    const stats = {...sp.defaultStats,...payload.stats};
     const rows = [['moon','Scaling 躺平度','scaling'],['chip','碳基显存健康','memory'],
       ['alien','甲方抽象指数','abstract'],['heart','碳硅亲密浓度','intimacy'],['bolt','奇点存活概率','survival']];
     rows.forEach(([key,label,id],i)=>{
       const y=514+i*37, color=i%2?t.accent:t.border;
-      const val=Math.min(100,Math.max(0,Math.round(Number(stats[id])||0)));
+      const val=stats?.[id];
       icon(ctx,key,53,y-16,3,color);
       text(ctx,label,104,y,212,32,t.text);
       for (let b=0;b<10;b++) {
-        const lit=b<Math.round(val/10), bx=323+43*b;
+        const lit=stats && b<Math.round(val/10), bx=323+43*b;
         ctx.fillStyle=lit?color:t.bgAlt;
         ctx.fillRect(bx,y-12,36,24);
         ctx.fillStyle=lit?'#ffffff48':'#ffffff10';
         ctx.fillRect(bx,y-12,36,lit?4:24);
         if(lit){ctx.fillStyle='#18091f38';ctx.fillRect(bx,y+8,36,4);}
       }
-      text(ctx,val+'%',848,y,90,31,t.borderLight,'right',900);
+      text(ctx,stats ? val+'%' : '待评分',848,y,98,stats ? 31 : 25,t.borderLight,'right',900);
     });
-    text(ctx,'※ 奇点注记  '+(payload.survivalNote||sp.defaultSurvivalNote),54,699,790,21,t.borderLight);
+    if (!stats) text(ctx,'※ 公开样卡  ·  五项分数由你的 Agent 根据真实互动填写',54,699,790,21,t.borderLight);
+    else if (payload.survivalNote) text(ctx,'※ 奇点注记  '+payload.survivalNote,54,699,790,21,t.borderLight);
     const late=String(payload.lateNight||'').trim();
     const recorded=late&&!['未记录','不详','未知','n/a','none','无'].includes(late.toLowerCase());
     const keyword=recorded?'年度最晚时刻  '+late:'年度主旋律  '+(payload.yearKeyword||sp.name+'担当');
@@ -429,5 +454,5 @@ async function createMBAICardRenderer(DATA) {
     text(ctx,'16 COMMON   /   3 SSR   /   1 UR',51,1136,620,23,t.borderLight);
     drawZbar(ctx);
   }
-  return {findSpecies, renderFront, renderBack};
+  return {findSpecies, renderFront, renderSampleFront, renderBack};
 }

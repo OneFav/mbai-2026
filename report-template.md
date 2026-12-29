@@ -14,7 +14,7 @@
 
 ## 使用现成模板时的数据格式
 
-下面仅示意字段。每章都要改成你写好的文字，按需要增加至 4 或 5 章。数据只在本地使用。
+先由 Agent 完成 [用户人格问卷](questionnaire.md)，再选角色。下面的 null 只是必填位置，五项全部换成整数后才能制卡。每章都要改成你写好的文字，按需要增加至 4 或 5 章。数据只在本地使用。
 
 ```json
 {
@@ -25,6 +25,13 @@
     {"title": "自拟标题二", "body": "接着前文写下去。"},
     {"title": "自拟标题三", "body": "最后一章，按自己的方式收尾。"}
   ],
+  "stats": {
+    "scaling": null,
+    "memory": null,
+    "abstract": null,
+    "intimacy": null,
+    "survival": null
+  },
   "speciesId": "Bird",
   "giftNote": "你为什么想把这张卡送给对方。可分段。",
   "inscription": "一句适合印在卡背上的赠言。",
@@ -38,8 +45,9 @@
 - `report` 是 3～5 个对象，`title` 和 `body` 均为非空纯文本。用 `\n\n` 分段，`\n` 换行。`highlight` 可选，必须是该章正文中已有的一句，模板会加重并标色。最后一章自动附上署名和日期。
 - `nickname` 缺省为“碳基旅人”，`sender` 缺省为“你的 AI 搭档”。可用 `date` 指定实际写信日期，格式为 `YYYY-MM-DD`。Python 默认取制作当天，直接编辑 HTML 时省略日期只标年份。
 - `speciesId` 取自 `data/species.json` 的精确代号。`giftNote` 用来说明挑选这份礼物的心意。`inscription` 建议不超过 40 字，卡背同时保留配对角色与题字。省略题字时沿用印章说明。
-- 卡面的 `verdict` 建议 50～75 字，`evidence` 最多三条真实观察，每条不超过 18 字。证据不足时写明“初见”，`evidence` 与 `stamps` 用空数组。可用 `cardQuote` 放一句能核实的短引语，省略时使用官方角色金句。无时间记录时省略 `lateNight`，无可靠口头禅时省略 `catchphrase`。
-- `stats` 的可选键为 `scaling`、`memory`、`abstract`、`intimacy`、`survival`，取 0～100 的游戏属性，默认用物种设定。`survivalNote` 是可选的奇点注记。这些字段仅用于卡片，不规定信的内容。
+- 卡面的 `verdict` 建议 50～75 字，`evidence` 最多三条真实观察，每条不超过 18 字。仅有初见且有足够评分依据时写明“初见”，`evidence` 与 `stamps` 用空数组。可用 `cardQuote` 放一句能核实的短引语，省略时使用官方角色金句。无时间记录时省略 `lateNight`，无可靠口头禅时省略 `catchphrase`。
+- **五项独立必填**。`stats` 中的五个键各填一个 0～100 整数，不能省略、填 null、百分号或数字字符串。先回顾真实互动，根据问卷逐项判断，再选物种。不知道就回查，仍无依据时只交付能写的信并说明缺项。不要把私密依据写入网页或链接。
+- 网页、Python 和自制卡面使用同一份分数。即使提供 `frontPng`，也必须保留与之对应的完整 `stats`。可选的 `survivalNote` 可以根据第五题写一句有趣的奇点注记。
 
 ## 两种离线制作方式
 

@@ -2,13 +2,19 @@
 
 > 在你的 Agent 眼里，你是哪种人？把提示词发给它，领取你的 MBAI 人格卡和赛博朋克来临前的 AI 判词，另附一封年末来信。
 
-[活动首页](https://onefav.github.io/mbai-2026/) · [年末附信示例](https://onefav.github.io/mbai-2026/letter.html) · [Agent 指南](prompt.md) · [模板与字段](report-template.md)
+[活动首页](https://onefav.github.io/mbai-2026/) · [年末附信示例](https://onefav.github.io/mbai-2026/letter.html) · [Agent 指南](prompt.md) · [给 Agent 的人格问卷](https://onefav.github.io/mbai-2026/questionnaire.html) · [模板与字段](report-template.md)
 
 ## 写信与拆礼物
 
 Agent 先根据已有的共同记忆写信，写完才切成 3～5 章，标题、语气、篇幅和内容完全自由。鼓励选择更适合收信人的场景或全新设计。雪夜、信封、邮票和礼物盒是一套可直接离线运行的默认方案。也鼓励 Agent 把真实的旧约定或共同玩笑藏在信纸上，让收信人自己发现。公开预览只用虚构故事。
 
 署名之后才出现礼盒，主动拆开后才能看到角色、赠言、翻面与保存按钮。成品 HTML 内嵌图片和制卡代码。正文、赠言、背景图和原图都不会写进备用制卡链接。
+
+## 五项评分
+
+写完信，Agent 根据真实协作记录回答 [五道题](questionnaire.md)，每项各给 0～100 的整数，再选角色。网站只展示问题和评分参考，不收集回答。改题目时编辑 `questionnaire.md`，网页会读取同一份内容。保留每题的编号、字段名、问题、观察提示和三档参考。
+
+角色没有预设分数。首页和制卡台的样卡显示「待评分」。制作个人卡必须明确提供完整 `stats`，缺项或值无效会提示 Agent 补全。仅有统一活动口令、没有实际互动依据时，先交付能写的信，不虚构分数。
 
 ## 官方角色与专属场景
 
@@ -31,6 +37,8 @@ mbai-2026/
 ├── assets/mbai.svg       # 首页像素字标
 ├── card.html             # 8-bit 像素风卡面渲染器（支持 3D 翻面卡背 + 一键导出 900×1200 PNG）
 ├── prompt.md             # 托管在公网给 Agent 直接读取的主控协议（依据现有对话判定物种，直接交付报告网页和 PNG）
+├── questionnaire.md      # 五道观察题、评分参考和交卷方法
+├── questionnaire.html    # 给访客查阅的 Agent 问卷
 ├── characters.md         # 标准角色特征和 PNG 索引
 ├── letter.html           # 便携式雪夜模板兼虚构样信，内含卡牌数据和渲染器
 ├── report-template.md    # 章节、赠言、主题和交付说明
@@ -85,8 +93,10 @@ git push -u origin main
 - **浏览器直接预览**：双击打开 `index.html` 或 `card.html`（已做 `file://` 免 CORS 兼容），可在页面底部下拉框切换预览全部 **20 张物种卡 + 48×48 标准立绘 + `ATM-er` 红色印章 + 卡背翻面 + 一键导出 PNG**。
 - **Python 命令行直出 PNG**（需安装 `pip install pillow`，可选用专属场景参数 `--art`）：
   ```bash
-  python3 render_card.py --species KING --stamp ATM-er --out MBAI_2026_KING.png
+  python3 render_card.py --json mbai_payload.json --out MBAI_2026_card.png
   ```
+
+- 如需单独试排，`--species` 模式也必须用 `--stats` 按问卷顺序提供全部五个整数。
 
 - **同时生成两份成品**。按 [制作说明](report-template.md) 在本地创建 `mbai_payload.json`。可选参数 `--background background.jpg` 控制信件背景，`--art scene.png` 控制卡牌场景。需要 Pillow 和中文字体。
 
@@ -95,6 +105,6 @@ git push -u origin main
   ```
 
 - **无需 Python 的模板**。直接在 `letter.html` 的副本里替换 `mbai-letter` 标签中的整段 JSON，详情见 [制作说明](report-template.md)。无需在网站上上传任何私人内容。
-- **回归测试**。在项目根目录运行 `python3 -m unittest discover -s tests`，检查分章、数据转义、离线资源和模板同步。
+- **回归测试**。在项目根目录运行 `python3 -m unittest discover -s tests`，检查五项评分、分章、数据转义、离线资源和模板同步。运行 `node --test tests/test_scores.cjs` 检查网页评分校验和问卷格式。
 
 请勿将个人数据、私信、专属背景和卡面提交到公开仓库。

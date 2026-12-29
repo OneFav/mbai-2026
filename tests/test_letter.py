@@ -24,6 +24,7 @@ def payload(count=3):
         "nickname": "旅行者",
         "sender": "邮差",
         "speciesId": "Bird",
+        "stats": {"scaling": 0, "memory": 100, "abstract": 25, "intimacy": 60, "survival": 88},
         "report": [{"title": str(i), "body": f"信纸 {i}\n\n第二段"} for i in range(count)],
     }
 
@@ -47,6 +48,7 @@ class LetterTest(unittest.TestCase):
                 html = renderer.render_report(letter, TEMPLATE, picture)
                 result = extract(html)
                 self.assertEqual(result["report"], p["report"])
+                self.assertEqual(result["stats"], p["stats"])
                 self.assertEqual(result["inscription"], p["inscription"])
                 self.assertEqual(result["giftNote"], p["giftNote"])
                 self.assertEqual(base64.b64decode(result["frontPng"].split(",")[1]), picture)
@@ -74,6 +76,52 @@ class LetterTest(unittest.TestCase):
             p["report"][1][key] = "  "
             with self.assertRaises(ValueError):
                 renderer.prepare_letter(p, DATA)
+
+    def test_required_scores(self):
+        invalid = [None, [], {}, "0"]
+        for key in renderer.STAT_KEYS:
+            short = payload()["stats"]
+            del short[key]
+            invalid.append(short)
+            for v in (None, -1, 101, True, False, 0.1, "24", "50%", float("nan"), float("inf")):
+                invalid.append(dict(short, **{key: v}))
+        for stats in invalid:
+            with self.subTest(stats=stats):
+                p = dict(payload(), stats=stats, demo=True)
+                with self.assertRaisesRegex(ValueError, "stats"):
+                    renderer.prepare_letter(p, DATA)
+                with self.assertRaisesRegex(ValueError, "stats"):
+                    renderer.render_front(DATA, p, ROOT, None, None)
+                with self.assertRaisesRegex(ValueError, "stats"):
+                    renderer.render_report(p, TEMPLATE, b"png")
+        p = payload()
+        del p["stats"]
+        with self.assertRaisesRegex(ValueError, "stats"):
+            renderer.require_stats(p)
+
+    def test_roles_have_no_scores(self):
+        for species in DATA["species"]:
+            self.assertNotIn("defaultStats", species)
+            self.assertNotIn("defaultSurvivalNote", species)
+            self.assertNotIn("stats", species)
+        self.assertEqual(renderer.require_stats(payload()), payload()["stats"])
+        for value in [0, 50, 100]:
+            stats = dict.fromkeys(renderer.STAT_KEYS, value)
+            self.assertEqual(renderer.require_stats({"stats": stats}), stats)
+
+    def test_independent_rows(self):
+        cjk = renderer.find_cjk_font()
+        if not cjk:
+            self.skipTest("The PNG exporter needs a CJK font")
+        def rows(p):
+            image = renderer.render_front(DATA, p, ROOT, cjk, renderer.find_mono_font())
+            return [image.crop((320, 498+37*i, 852, 530+37*i)).tobytes() for i in range(5)]
+        baseline = rows(payload())
+        for index, key in enumerate(renderer.STAT_KEYS):
+            p = payload()
+            p["stats"][key] = 100 - p["stats"][key]
+            changed = [i for i, pair in enumerate(zip(baseline, rows(p))) if pair[0] != pair[1]]
+            self.assertEqual(changed, [index], key)
 
     def test_zbar_footer(self):
         mark = DATA["layout"]["zbar"]

@@ -370,3 +370,18 @@ dialog::backdrop { background:#010419dc; backdrop-filter:blur(5px) }
   #full form button { height:30px; line-height:1 }
   #steps { gap:4px }
 }
+
+/* A public, read-only view of the Agent's questionnaire. */
+header nav, .quiz-link { display:flex; align-items:center }
+header nav { gap:clamp(16px,2.5vw,42px) }
+.quiz-link { gap:8px; min-height:44px; font-size:clamp(14px,1.15vw,19px); font-weight:650; text-shadow:0 2px 4px #040522 }
+.quiz-link svg, .quiz-link:hover { color:var(--aqua) }
+@media(max-width:610px) {
+  .signature span { display:none }
+  .quiz-link { font-size:13px; gap:5px }
+  .quiz-link svg { width:14px }
+}
+@media(max-width:360px) {
+  #motion .wave { display:none }
+  header nav { gap:10px }
+}

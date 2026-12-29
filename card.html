@@ -260,6 +260,7 @@
     </div>
   </div>
 
+  <p id="loadError" role="alert" hidden style="color:var(--pink);max-width:520px"></p>
   <div class="stage">
     <div class="flipper" id="flipper">
       <div class="face front">
@@ -297,7 +298,8 @@
   <div class="modal-mask" id="jsonModal">
     <div class="modal">
       <h3>📋 粘贴 AI 输出的 MBAI JSON</h3>
-      <p>如果 AI 输出了一段 JSON 代码块，直接完整粘贴到下方即可秒出专属像素卡面 PNG：</p>
+      <p>粘贴 Agent 生成的制卡 JSON。请让它先完成<a style="color:var(--accent)" href="questionnaire.html" target="_blank" rel="noopener">人格问卷</a>，在 stats 中填齐五项分数。</p>
+      <p id="validation" role="alert" style="color:var(--pink)" hidden></p>
       <textarea id="jsonInput" class="px-textarea" placeholder='{"nickname":"碳基打工人","speciesId":"KING",...}'></textarea>
       <div class="modal-actions">
         <button class="px-btn small" id="btnCloseModal">取消</button>
@@ -308,14 +310,15 @@
 
   <div class="toast" id="toast">已保存 PNG 卡面！</div>
 
-  <script src="data/species.js?v=5"></script>
+  <script src="data/species.js?v=6"></script>
   <script src="card-fields.js"></script>
-  <script src="card-renderer.js?v=5"></script>
+  <script src="card-renderer.js?v=6"></script>
   <script>
     (function () {
       let DATA = window.__MBAI_INLINE_DATA__ || window.MBAI_DATA || null;
       let currentPayload = null;
-      let findSpecies, renderFront, renderBack;
+      const sample = Symbol('public sample');
+      let findSpecies, renderFront, renderSampleFront, renderBack;
       let isBack = false;
       let frameCache = {};
 
@@ -346,16 +349,11 @@
       function makeDemoPayload(speciesId, withStamp) {
         const sp = findSpecies(speciesId);
         return {
-          nickname: '碳基观测样本',
+          [sample]: true,
+          nickname: '公开样卡',
           speciesId: sp.id,
-          stats: { ...sp.defaultStats },
-          survivalNote: sp.defaultSurvivalNote,
           verdict: sp.verdict,
-          evidence: [
-            `2026 高频表现完全命中「${sp.name}」图鉴特征`,
-            '硅基搭档已从对话里认出你的画风',
-            '硅基观测员已将该样本录入年度精选档案'
-          ],
+          evidence: ['此处展示 Agent 对你的观察', '公开样卡仅供预览'],
           stamps: withStamp ? ['ATM-er'] : [],
           lateNight: sp.id === 'npy' ? '03:17' : '未记录',
           catchphrase: sp.id === 'Human 0.5B' ? '太长不看，给三点' : (sp.id === 'OJBK' ? '修' : '再帮我改一版'),
@@ -364,7 +362,7 @@
       }
 
       function parseInitialPayload() {
-        if (window.__MBAI_PAYLOAD__) return window.__MBAI_PAYLOAD__;
+        if (window.__MBAI_PAYLOAD__ !== undefined) return window.__MBAI_PAYLOAD__;
 
         // 1. Check URL Hash #d=<base64url> or #json=<uri>
         const hash = window.location.hash || '';
@@ -384,7 +382,7 @@
             }
             return payload;
           } catch (e) {
-            console.warn('Hash base64 parse failed:', e);
+            throw Error('无法读取链接中的制卡数据，请粘贴完整的 JSON。');
           }
         }
         const jMatch = hash.match(/json=([^&]+)/);
@@ -392,7 +390,7 @@
           try {
             return JSON.parse(decodeURIComponent(jMatch[1]));
           } catch (e) {
-            console.warn('Hash json parse failed:', e);
+            throw Error('无法读取链接中的制卡数据，请粘贴完整的 JSON。');
           }
         }
 
@@ -402,7 +400,7 @@
           try {
             return JSON.parse(decodeBase64UrlUtf8(params.get('data')));
           } catch (e) {
-            try { return JSON.parse(params.get('data')); } catch (_) {}
+            try { return JSON.parse(params.get('data')); } catch (_) { throw Error('无法读取制卡数据。'); }
           }
         }
         const demoId = params.get('demo') || params.get('id') || 'KING';
@@ -425,6 +423,7 @@
 
       let renderSequence=0;
       async function renderAll(payload) {
+        if (!payload?.[sample]) requireMBAIStats(payload);
         const seq=++renderSequence;
         const sp=findSpecies(payload.speciesId);
         const [art,frame]=await Promise.all([
@@ -434,9 +433,13 @@
         if (seq!==renderSequence) return false;
         const front=document.getElementById('frontCanvas');
         const back=document.getElementById('backCanvas');
-        renderFront(front.getContext('2d'),sp,payload,art,frame);
+        const paint = payload[sample] ? renderSampleFront : renderFront;
+        paint(front.getContext('2d'),sp,payload,art,frame);
         renderBack(back.getContext('2d'),sp,payload,frame);
         currentPayload=payload;
+        document.getElementById('loadError').hidden=true;
+        document.querySelector('.stage').style.display='';
+        document.querySelectorAll('.actions button, #btnToggleStamp').forEach(el=>el.disabled=false);
         document.title=`MBAI 2026 · ${sp.id}（${sp.name}）`;
         front.setAttribute('aria-label',sp.name+' · '+sp.character.title);
         back.setAttribute('aria-label',sp.name+'与'+sp.pair.targetName+'的认亲指南');
@@ -480,7 +483,7 @@
         // Try fresh JSON if over HTTP, fallback gracefully to species.js
         if (window.location.protocol.startsWith('http') && !window.__MBAI_INLINE_DATA__) {
           try {
-            const resp = await fetch('data/species.json?v=5');
+            const resp = await fetch('data/species.json?v=6');
             if (resp.ok) DATA = await resp.json();
           } catch (_) {}
         }
@@ -495,10 +498,18 @@
           btn.style.display = 'inline-flex';
         }
 
-        ({findSpecies, renderFront, renderBack} = await createMBAICardRenderer(DATA));
+        ({findSpecies, renderFront, renderSampleFront, renderBack} = await createMBAICardRenderer(DATA));
         populateSelect();
-        const initial = parseInitialPayload();
-        await renderAll(initial);
+        try {
+          await renderAll(parseInitialPayload());
+        } catch (error) {
+          const warning = document.getElementById('loadError');
+          warning.textContent = error.message;
+          warning.hidden = false;
+          document.querySelector('.stage').style.display = 'none';
+          document.getElementById('speciesSelect').selectedIndex = -1;
+          document.querySelectorAll('.actions button, #btnToggleStamp').forEach(el=>el.disabled=true);
+        }
 
         // Bind events
         const btnFlip = document.getElementById('btnFlip');
@@ -525,7 +536,7 @@
         });
 
         document.getElementById('speciesSelect').addEventListener('change', e => {
-          const hasStamp = (currentPayload.stamps || []).includes('ATM-er');
+          const hasStamp = (currentPayload?.stamps || []).includes('ATM-er');
           renderAll(makeDemoPayload(e.target.value, hasStamp));
         });
 
@@ -538,22 +549,26 @@
 
         const modal = document.getElementById('jsonModal');
         const input = document.getElementById('jsonInput');
+        const warning = document.getElementById('validation');
         document.getElementById('btnPasteJson').addEventListener('click', () => {
-          input.value = JSON.stringify(currentPayload, null, 2);
+          warning.hidden = true;
+          input.value = currentPayload && !currentPayload[sample] ? JSON.stringify(currentPayload, null, 2) : '';
           modal.classList.add('open');
         });
         document.getElementById('btnCloseModal').addEventListener('click', () => modal.classList.remove('open'));
-        document.getElementById('btnApplyJson').addEventListener('click', () => {
+        document.getElementById('btnApplyJson').addEventListener('click', async () => {
           try {
             const raw = input.value.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
             const parsed = JSON.parse(raw);
-            modal.classList.remove('open');
+            parsed.stats = requireMBAIStats(parsed);
             const cardFields = shareableCardFields(parsed);
-            const customArt = parsed.customArt;
+            const ok = await renderAll({...cardFields, customArt:parsed.customArt});
+            modal.classList.remove('open');
             window.location.hash = 'd=' + encodeBase64UrlUtf8(JSON.stringify(cardFields));
-            renderAll({...cardFields,customArt}).then(ok => { if (ok) showToast('像素卡面已更新！'); });
+            if (ok) showToast('像素卡面已更新！');
           } catch (err) {
-            alert('JSON 格式解析失败，请检查是否复制完整：\n' + err.message);
+            warning.textContent = err instanceof SyntaxError ? 'JSON 格式有误，请检查是否复制完整。' : err.message;
+            warning.hidden = false;
           }
         });
       }

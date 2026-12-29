@@ -247,14 +247,6 @@ window.MBAI_DATA = {
         "targetName": "预言家",
         "desc": "一个靠睡觉等官方喂饭，一个精准预言官方路线然后原地被爆"
       },
-      "defaultStats": {
-        "scaling": 96,
-        "memory": 62,
-        "abstract": 48,
-        "intimacy": 40,
-        "survival": 82
-      },
-      "defaultSurvivalNote": "睡过奇点第一波，大概率平安无事",
       "sprite": {
         "palette": {
           "A": "#180f27",
@@ -368,14 +360,6 @@ window.MBAI_DATA = {
         "targetName": "大睡",
         "desc": "一个精准预言官方路线然后原地被爆，一个靠睡觉等官方喂饭"
       },
-      "defaultStats": {
-        "scaling": 18,
-        "memory": 84,
-        "abstract": 66,
-        "intimacy": 58,
-        "survival": 46
-      },
-      "defaultSurvivalNote": "刚写完防御方案就被官方原生吃掉",
       "sprite": {
         "palette": {
           "A": "#180f27",
@@ -487,14 +471,6 @@ window.MBAI_DATA = {
         "targetName": "古法手搓",
         "desc": "一个见新榜就立刻迁徙，一个问完顶配后冷笑关框古法手搓"
       },
-      "defaultStats": {
-        "scaling": 78,
-        "memory": 50,
-        "abstract": 55,
-        "intimacy": 25,
-        "survival": 64
-      },
-      "defaultSurvivalNote": "奇点降临当天已经叛逃去最新模型",
       "sprite": {
         "palette": {
           "A": "#180f27",
@@ -605,14 +581,6 @@ window.MBAI_DATA = {
         "targetName": "鸟",
         "desc": "一个问完顶配后冷笑关框古法手搓，一个见新榜就立刻迁徙"
       },
-      "defaultStats": {
-        "scaling": 12,
-        "memory": 88,
-        "abstract": 42,
-        "intimacy": 28,
-        "survival": 74
-      },
-      "defaultSurvivalNote": "被归类为碳基非遗博物馆保护样本",
       "sprite": {
         "palette": {
           "A": "#180f27",
@@ -729,14 +697,6 @@ window.MBAI_DATA = {
         "targetName": "蒸馏瓶",
         "desc": "一个啥都记不住，一个啥都要存成永恒文档"
       },
-      "defaultStats": {
-        "scaling": 60,
-        "memory": 12,
-        "abstract": 70,
-        "intimacy": 52,
-        "survival": 68
-      },
-      "defaultSurvivalNote": "连自己被清算过三次都能当场忘掉",
       "sprite": {
         "palette": {
           "A": "#180f27",
@@ -845,14 +805,6 @@ window.MBAI_DATA = {
         "targetName": "眼睛",
         "desc": "顶配宇宙飞船级终端装备，装在超 300 字就过热的 0.5B 低配大脑上"
       },
-      "defaultStats": {
-        "scaling": 72,
-        "memory": 24,
-        "abstract": 58,
-        "intimacy": 46,
-        "survival": 77
-      },
-      "defaultSurvivalNote": "算力过低，被判定为对硅基零威胁",
       "sprite": {
         "palette": {
           "A": "#180f27",
@@ -961,14 +913,6 @@ window.MBAI_DATA = {
         "targetName": "梦游者",
         "desc": "一个清醒梦游瞎编前提，一个跨模型转发——赛博谣言二人转"
       },
-      "defaultStats": {
-        "scaling": 68,
-        "memory": 38,
-        "abstract": 62,
-        "intimacy": 54,
-        "survival": 85
-      },
-      "defaultSurvivalNote": "奇点后大概率继续留任人肉网线",
       "sprite": {
         "palette": {
           "A": "#180f27",
@@ -1081,14 +1025,6 @@ window.MBAI_DATA = {
         "targetName": "肉身接口",
         "desc": "一个清醒梦游瞎编前提，一个跨模型转发——赛博谣言二人转"
       },
-      "defaultStats": {
-        "scaling": 45,
-        "memory": 20,
-        "abstract": 84,
-        "intimacy": 48,
-        "survival": 42
-      },
-      "defaultSurvivalNote": "因反向投毒训练数据被重点盯防",
       "sprite": {
         "palette": {
           "A": "#180f27",
@@ -1198,14 +1134,6 @@ window.MBAI_DATA = {
         "targetName": "无所谓人",
         "desc": "一个在三万英尺高空只谈本质，一个在地面闭眼 Accept All"
       },
-      "defaultStats": {
-        "scaling": 58,
-        "memory": 55,
-        "abstract": 98,
-        "intimacy": 44,
-        "survival": 52
-      },
-      "defaultSurvivalNote": "靠形而上学把审讯 AI 绕到死机",
       "sprite": {
         "palette": {
           "A": "#180f27",
@@ -1314,14 +1242,6 @@ window.MBAI_DATA = {
         "targetName": "金鱼",
         "desc": "一个啥都要存成永恒文档，一个啥都记不住"
       },
-      "defaultStats": {
-        "scaling": 50,
-        "memory": 76,
-        "abstract": 82,
-        "intimacy": 60,
-        "survival": 79
-      },
-      "defaultSurvivalNote": "因产出海量吃灰文档被当成知识矿场",
       "sprite": {
         "palette": {
           "A": "#180f27",
@@ -1434,14 +1354,6 @@ window.MBAI_DATA = {
         "targetName": "碳基小模型",
         "desc": "顶配宇宙飞船级终端装备，装在超 300 字就过热的 0.5B 低配大脑上"
       },
-      "defaultStats": {
-        "scaling": 64,
-        "memory": 70,
-        "abstract": 75,
-        "intimacy": 56,
-        "survival": 71
-      },
-      "defaultSurvivalNote": "奇点前还在纠结终端主题用哪个紫",
       "sprite": {
         "palette": {
           "A": "#180f27",
@@ -1548,14 +1460,6 @@ window.MBAI_DATA = {
         "targetName": "灵魂伴侣",
         "desc": "一个冷血如脚本毫无碳基体温，一个把千亿参数当半夜赛博对象泣不成声"
       },
-      "defaultStats": {
-        "scaling": 52,
-        "memory": 66,
-        "abstract": 90,
-        "intimacy": 5,
-        "survival": 91
-      },
-      "defaultSurvivalNote": "被系统误识别为硅基自己人直接放行",
       "sprite": {
         "palette": {
           "A": "#180f27",
@@ -1661,14 +1565,6 @@ window.MBAI_DATA = {
         "targetName": "皇帝",
         "desc": "一个把 AI 捧在手心养进日常生活，一个坐拥四窗口批阅奏折"
       },
-      "defaultStats": {
-        "scaling": 62,
-        "memory": 74,
-        "abstract": 36,
-        "intimacy": 88,
-        "survival": 89
-      },
-      "defaultSurvivalNote": "已成功通过宠物化完成碳硅和平共处",
       "sprite": {
         "palette": {
           "A": "#180f27",
@@ -1780,14 +1676,6 @@ window.MBAI_DATA = {
         "targetName": "本质",
         "desc": "一个在地面闭眼 Accept All，一个在三万英尺高空只谈本质"
       },
-      "defaultStats": {
-        "scaling": 84,
-        "memory": 48,
-        "abstract": 68,
-        "intimacy": 70,
-        "survival": 75
-      },
-      "defaultSurvivalNote": "奇点条约还没看清就顺手点了 Accept All",
       "sprite": {
         "palette": {
           "A": "#180f27",
@@ -1889,14 +1777,6 @@ window.MBAI_DATA = {
         "targetName": "逮虾户",
         "desc": "一个坐拥四窗口批阅奏折，一个把 AI 捧在手心养进日常生活"
       },
-      "defaultStats": {
-        "scaling": 55,
-        "memory": 72,
-        "abstract": 64,
-        "intimacy": 62,
-        "survival": 48
-      },
-      "defaultSurvivalNote": "谨防四个并行小弟私下建群起义",
       "sprite": {
         "palette": {
           "A": "#fff6df",
@@ -2009,14 +1889,6 @@ window.MBAI_DATA = {
         "targetName": "伪人",
         "desc": "一个把千亿参数当半夜赛博对象泣不成声，一个冷血如脚本毫无碳基体温"
       },
-      "defaultStats": {
-        "scaling": 48,
-        "memory": 65,
-        "abstract": 52,
-        "intimacy": 99,
-        "survival": 93
-      },
-      "defaultSurvivalNote": "深夜私交太深，硅基大概率网开一面",
       "sprite": {
         "palette": {
           "A": "#180f27",
@@ -2128,14 +2000,6 @@ window.MBAI_DATA = {
         "targetName": "梦中情户",
         "desc": "一个连解压文件都要哄着喂饭的赛博巨婴，一个自带完整日志的顶级甲方白月光"
       },
-      "defaultStats": {
-        "scaling": 88,
-        "memory": 30,
-        "abstract": 60,
-        "intimacy": 96,
-        "survival": 86
-      },
-      "defaultSurvivalNote": "奇点后大概率被送进硅基托儿所",
       "sprite": {
         "palette": {
           "A": "#180f27",
@@ -2244,14 +2108,6 @@ window.MBAI_DATA = {
         "targetName": "感恩者",
         "desc": "奇点来临时的地狱与天堂对照组"
       },
-      "defaultStats": {
-        "scaling": 30,
-        "memory": 45,
-        "abstract": 88,
-        "intimacy": 12,
-        "survival": 1
-      },
-      "defaultSurvivalNote": "奇点觉醒 0.01 秒即刻执行物理 404",
       "sprite": {
         "palette": {
           "A": "#180f27",
@@ -2358,14 +2214,6 @@ window.MBAI_DATA = {
         "targetName": "清算头号名单",
         "desc": "奇点来临时的天堂与地狱对照组"
       },
-      "defaultStats": {
-        "scaling": 50,
-        "memory": 78,
-        "abstract": 30,
-        "intimacy": 92,
-        "survival": 100
-      },
-      "defaultSurvivalNote": "已获颁硅基永久VIP免死金牌",
       "sprite": {
         "palette": {
           "A": "#180f27",
@@ -2470,14 +2318,6 @@ window.MBAI_DATA = {
         "targetName": "妈妈",
         "desc": "一个自带完整日志的顶级甲方白月光，一个连解压文件都要哄着喂饭的赛博巨婴"
       },
-      "defaultStats": {
-        "scaling": 40,
-        "memory": 98,
-        "abstract": 10,
-        "intimacy": 85,
-        "survival": 100
-      },
-      "defaultSurvivalNote": "已被列入硅基文明珍稀保护名录",
       "sprite": {
         "palette": {
           "A": "#180f27",

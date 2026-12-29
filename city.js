@@ -147,7 +147,7 @@
     const sp = renderer.findSpecies(sample.id);
     const data = {...sample, nickname:'示例用户', speciesId:sp.id, stamps:[]};
     reverse = back;
-    const paint = back ? renderer.renderBack : renderer.renderFront;
+    const paint = back ? renderer.renderBack : renderer.renderSampleFront;
     paint(image.getContext('2d'),sp,data);
     image.setAttribute('aria-label',sp.id+' '+sp.name+(back?' · 卡背':' · AI 判词。'+sample.verdict));
     $('#flip').textContent = back ? '翻回正面' : '翻到卡背';

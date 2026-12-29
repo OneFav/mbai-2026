@@ -4,7 +4,7 @@ MBAI 2026 · 导出 900×1200 物种卡 PNG 和可离线阅读的单文件 HTML 
 
 用法示例:
   python3 render_card.py --json mbai_payload.json --report-out MBAI_2026_report.html
-  python3 render_card.py --species KING --stamp ATM-er --out demo_king.png
+  python3 render_card.py --json mbai_payload.json --out card.png
 """
 
 import argparse
@@ -242,7 +242,23 @@ def load_custom_art(art_spec: str, base_dir: Path):
     return None
 
 
+STAT_KEYS = ("scaling", "memory", "abstract", "intimacy", "survival")
+
+
+def require_stats(payload):
+    """Accept complete, independently supplied scores only. Never repair a missing score."""
+    stats = payload.get("stats") if isinstance(payload, dict) else None
+    if not isinstance(stats, dict):
+        raise ValueError("缺少 stats，请让 Agent 按人格问卷逐项评分。")
+    for key in STAT_KEYS:
+        value = stats.get(key)
+        if type(value) not in (int, float) or not 0 <= value <= 100 or int(value) != value:
+            raise ValueError(f"stats.{key} 必须是 0～100 的整数，请让 Agent 按人格问卷补全。")
+    return {key: int(stats[key]) for key in STAT_KEYS}
+
+
 def render_front(data: dict, payload: dict, base_dir: Path, cjk_path, mono_path, art_path: str = "", art_nearest: bool = False) -> Image.Image:
+    stats = require_stats(payload)
     sp = find_species(data, payload.get("speciesId"))
     theme = data["themes"].get(sp["theme"], data["themes"]["camp1"])
     is_ssr = sp["theme"] == "ssr"
@@ -374,16 +390,13 @@ def render_front(data: dict, payload: dict, base_dir: Path, cjk_path, mono_path,
     for y in (489,753,1106):
         rect(49,y,802,2,hex_to_rgba(border,120))
 
-    stats = dict(sp["defaultStats"])
-    if isinstance(payload.get("stats"), dict):
-        stats.update(payload["stats"])
     rows = [("moon","Scaling 躺平度","scaling"), ("chip","碳基显存健康","memory"),
             ("alien","甲方抽象指数","abstract"), ("heart","碳硅亲密浓度","intimacy"),
             ("bolt","奇点存活概率","survival")]
     for i,(symbol, name, key) in enumerate(rows):
         y = 514+i*37
         tone = accent if i%2 else border
-        val = min(100,max(0,int(float(stats[key])+0.5)))
+        val = stats[key]
         icon(symbol, 53, y-16, 3, tone)
         label(104, y, name, 32, 212, heavy=True)
         for b in range(10):
@@ -394,7 +407,8 @@ def render_front(data: dict, payload: dict, base_dir: Path, cjk_path, mono_path,
             if on:
                 rect(x,y+8,36,4,(24,9,31,56))
         label(848,y,f"{val}%",31,90,pale,"right",True)
-    label(54,699,"※ 奇点注记  "+(payload.get("survivalNote") or sp["defaultSurvivalNote"]),21,790,pale)
+    if payload.get("survivalNote"):
+        label(54,699,"※ 奇点注记  "+payload["survivalNote"],21,790,pale)
     late = str(payload.get("lateNight") or "").strip()
     recorded = late and late.lower() not in {"未记录","不详","未知","n/a","none","无"}
     keyword = "年度最晚时刻  "+late if recorded else "年度主旋律  "+(payload.get("yearKeyword") or sp["name"]+"担当")
@@ -461,7 +475,7 @@ def prepare_letter(payload, data):
         pages.append(page)
 
     # No source transcripts, local paths, inline demo fields or unrelated keys in the HTML.
-    result = {"report": pages, "speciesId": payload["speciesId"]}
+    result = {"report": pages, "speciesId": payload["speciesId"], "stats": require_stats(payload)}
     for key in ("nickname", "sender", "date", "giftNote", "inscription", "background"):
         value = payload.get(key)
         if value is not None and not isinstance(value, str):
@@ -500,6 +514,7 @@ def background_image(source):
 
 def render_report(letter, template, front_png):
     """Insert data once. All displayed strings use textContent, never raw HTML."""
+    require_stats(letter)
     before, tag, rest = template.partition(LETTER_TAG)
     _, end, after = rest.partition("</script>")
     if not tag or not end or LETTER_TAG in after:
@@ -514,6 +529,7 @@ def main():
     parser = argparse.ArgumentParser(description="MBAI 2026 像素物种卡 PNG 与 HTML 年终报告")
     parser.add_argument("--json", help="AI 生成的 payload JSON 文件路径")
     parser.add_argument("--data", default="data/species.json", help="species.json 路径（默认 data/species.json）")
+    parser.add_argument("--stats", type=int, nargs=5, metavar=STAT_KEYS, help="快捷制卡时依次提供问卷的五个整数分数")
     parser.add_argument("--species", help="快捷演示模式：直接指定物种 ID（如 KING / 404 / ZZZZ）")
     parser.add_argument("--stamp", action="append", default=[], help="演示模式下附加印章（如 --stamp ATM-er）")
     parser.add_argument("--nickname", default="碳基观测样本", help="演示模式下用户昵称")
@@ -541,15 +557,18 @@ def main():
         data = json.load(f)
 
     if args.json:
+        if args.stats is not None:
+            parser.error("使用 --json 时请将五项评分写在文件的 stats 中。")
         with open(args.json, "r", encoding="utf-8") as f:
             payload = json.load(f)
     else:
+        if args.stats is None:
+            parser.error("请提供含五项评分的 --json，或用 --stats 按人格问卷的顺序提供五个整数。")
         sp = find_species(data, args.species or "KING")
         payload = {
             "nickname": args.nickname,
             "speciesId": sp["id"],
-            "stats": sp["defaultStats"],
-            "survivalNote": sp["defaultSurvivalNote"],
+            "stats": dict(zip(STAT_KEYS, args.stats)),
             "verdict": sp["verdict"],
             "evidence": [
                 f"2026 高频表现完全命中「{sp['name']}」图鉴特征",
@@ -564,6 +583,10 @@ def main():
 
     if not isinstance(payload, dict):
         parser.error("制卡数据应为 JSON 对象。")
+    try:
+        require_stats(payload)
+    except ValueError as error:
+        parser.error(str(error))
     sp = find_species(data, payload.get("speciesId"))
     safe_id = "".join(ch if ch.isalnum() or ch in "._-" else "_" for ch in sp["id"])
     default_name = "MBAI_2026_card.png" if args.report_out else f"MBAI_2026_{safe_id}.png"
