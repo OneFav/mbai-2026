@@ -117,7 +117,7 @@
   let active = 0;
   let renderer;
   let reverse = false;
-  let artTransition;
+  const cardEffects = [];
 
   // The catalog already contains the source pixels for every portrait. Draw in
   // the same turn as the caption, even when no character PNG has loaded yet.
@@ -151,15 +151,46 @@
     Array.from(steps.children).forEach((step,i)=>step.classList.toggle('active',i===active));
   }
 
+  function stopCardEffects() {
+    for (const effect of cardEffects) effect.cancel();
+    cardEffects.length = 0;
+  }
+
   function change(direction) {
+    stopCardEffects();
     showCard(active+direction);
-    if (moving && card.animate) {
-      artTransition?.cancel();
-      artTransition = card.animate([
-        {transform:'translateX('+direction*11+'%) rotateY('+direction*19+'deg)', opacity:.45},
-        {transform:'none',opacity:1}
-      ],{duration:300,easing:'cubic-bezier(.16,.82,.32,1)'});
+    if (!moving || document.hidden || !card.animate) return;
+
+    // Use only the newly painted card. The button itself stays put during a swipe.
+    function play(target, frames, duration, easing='ease-out') {
+      cardEffects.push(target.animate(frames, {duration,easing}));
     }
+    play($('.face'), [
+      {transform:`translateX(${direction*8}%) rotateY(${direction*14}deg)`,opacity:.8},
+      {transform:'none',opacity:1}
+    ], 300, 'cubic-bezier(.16,.82,.32,1)');
+    play($('.card-sweep'), [
+      {transform:`translateX(${-direction*100}%) scaleX(${direction})`,opacity:0},
+      {opacity:.73,offset:.22},
+      {opacity:.49,offset:.71},
+      {transform:`translateX(${direction*12}%) scaleX(${direction})`,opacity:0}
+    ], 430, 'cubic-bezier(.24,.52,.52,1)');
+    const glitch = [
+      {transform:'translateX(6px) skewX(-6deg)',textShadow:'-4px 0 #ff4093, 4px 0 #00efff'},
+      {transform:'translateX(-3px)',textShadow:'3px 0 #ff4093, -3px 0 #00efff',offset:.27},
+      {transform:'translateX(1px)',textShadow:'-2px 0 #ff4093, 2px 0 #00efff',offset:.47},
+      {transform:'none'}
+    ];
+    play($('.identity strong'), glitch, 285);
+    play($('.species'), glitch, 285);
+    play(avatar, [
+      {translate:'4px -2px',filter:'drop-shadow(-6px 0 #ff3198) drop-shadow(6px 0 #44ecff)'},
+      {translate:'-3px 1px',filter:'drop-shadow(3px 0 #ff3198) drop-shadow(-3px 0 #44ecff)',offset:.4},
+      {translate:'0 0',filter:'drop-shadow(0 5px #0007238a)'}
+    ], 240);
+    play($('.laser'), [
+      {top:'0%',opacity:0}, {opacity:.95,offset:.28}, {top:'100%',opacity:0}
+    ], 440);
   }
 
   function renderSide(back) {
@@ -284,7 +315,7 @@
       frame=requestAnimationFrame(paint);
     } else {
       ctx.clearRect(0,0,w,h);
-      artTransition?.cancel();
+      stopCardEffects();
     }
   }
   celebrate=()=>{

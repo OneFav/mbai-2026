@@ -112,9 +112,10 @@ test('the owl has a distinct face in each health band', () => {
   assert.deepEqual(faces,['dizzy','worried','curious','happy','delighted']);
 });
 
-test('home carousel paints the matching pixels synchronously without any image loads', () => {
+function homeCarousel(reducedMotion) {
   const data = context.window.MBAI_DATA;
   const nodes = new Map();
+  const effects = new Map();
   const pixels = new Array(48*48);
   const portrait = {
     clearRect() { pixels.fill(undefined); },
@@ -128,7 +129,12 @@ test('home carousel paints the matching pixels synchronously without any image l
       addEventListener(){}, setAttribute(){}, cloneNode(){return element(tag);},
       append(child){this.children.push(child);},
       replaceWith(node){nodes.set(tag,node);},
-      getContext(){return tag === 'canvas' ? portrait : null;},
+      getContext(){return tag === 'canvas' ? portrait : {clearRect(){}};},
+      animate(frames) {
+        assert.ok(!effects.has(tag), 'Old animation still running on '+tag);
+        effects.set(tag,frames);
+        return {cancel(){effects.delete(tag);}};
+      },
       set src(url){assert.fail('Unexpected portrait request: '+url);}
     };
   }
@@ -136,9 +142,10 @@ test('home carousel paints the matching pixels synchronously without any image l
     if (!nodes.has(selector)) nodes.set(selector,element(selector));
     return nodes.get(selector);
   }
-  const document = {querySelector:select,createElement:element,addEventListener(){}};
+  const document = {querySelector:select,createElement:element,addEventListener(){},body:element('body')};
   vm.runInNewContext(read('city.js'),{
-    document, window:{MBAI_DATA:data}, location:{protocol:'file:'}, matchMedia:()=>({matches:true})
+    document, window:{MBAI_DATA:data,addEventListener(){}}, location:{protocol:'file:'},
+    matchMedia:()=>({matches:reducedMotion}), performance, requestAnimationFrame(){},cancelAnimationFrame(){}
   });
   function check(id) {
     const {sprite, name, no} = data.species.find(s => s.id === id);
@@ -148,6 +155,11 @@ test('home carousel paints the matching pixels synchronously without any image l
     assert.equal(select('#avatar').getContext('2d'),portrait);
     assert.deepEqual(pixels,Array.from(sprite.grid.join(''),key=>sprite.palette[key]),id);
   }
+  return {select,check,effects};
+}
+
+test('home carousel paints the matching pixels synchronously without any image loads', () => {
+  const {select,check,effects} = homeCarousel(true);
   check('OJBK');
   // No event loop turn or image decode between clicks, including both wraparounds.
   for (const id of ['Eyes','KING','Goldfish','ZZZZ','OJBK']) {
@@ -156,4 +168,21 @@ test('home carousel paints the matching pixels synchronously without any image l
   }
   select('#prev').onclick();
   check('ZZZZ');
+  assert.equal(effects.size,0);
+});
+
+test('changing direction interrupts the previous scan and turning motion off cancels it', () => {
+  const {select,check,effects} = homeCarousel(false);
+  assert.equal(effects.size,0);
+  select('#next').onclick();
+  check('Eyes');
+  assert.match(effects.get('.card-sweep')[0].transform,/scaleX\(1\)/);
+  select('#prev').onclick();
+  check('OJBK');
+  assert.match(effects.get('.card-sweep')[0].transform,/scaleX\(-1\)/);
+  select('#motion').onclick();
+  assert.equal(effects.size,0);
+  select('#prev').onclick();
+  check('ZZZZ');
+  assert.equal(effects.size,0);
 });

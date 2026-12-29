@@ -156,6 +156,22 @@ h1 { font-size:inherit }
   background:linear-gradient(150deg,#152050,#0c1032 52%,#141032); border:4px solid #080822;
   box-shadow:inset 0 0 0 1px var(--tone);
 }
+/* The face clips this directional sweep to the card's stepped corners. */
+.card-sweep {
+  position:absolute; inset:0; z-index:2; pointer-events:none; opacity:0;
+  background:linear-gradient(90deg,transparent 42%,color-mix(in srgb,var(--tone) 29%,transparent) 90%,var(--tone) 98%,#fff 99%,transparent);
+}
+.card-sweep::before,.card-sweep::after {
+  content:""; position:absolute; right:1%; color:var(--tone);
+}
+.card-sweep::before {
+  inset-block:0; width:2px; background:white; box-shadow:0 0 12px 2px currentColor;
+}
+.card-sweep::after {
+  top:16%; width:9%; height:3px; background:currentColor;
+  box-shadow:-3px 5px #fff, 12px 17px currentColor, -22px 48px #44ecff,
+    9px 52px #fff, -5px 108px currentColor, -33px 113px #ff4093, 14px 149px #fff;
+}
 .card-top,.identity,.ruling-header,.card-foot { display:flex; align-items:center }
 .card-top {
   height:12.5%; flex-shrink:0; gap:.5em; color:var(--tone); font:800 calc(var(--size)*.051)/1 var(--mono);
