@@ -24,7 +24,7 @@ def payload(count=3):
         "nickname": "旅行者",
         "sender": "邮差",
         "speciesId": "Bird",
-        "stats": {"scaling": 0, "memory": 100, "abstract": 25, "intimacy": 60, "survival": 88},
+        "stats": {"scaling": 0, "memory": 100, "abstract": 25, "survival": 60, "independence": 88},
         "report": [{"title": str(i), "body": f"信纸 {i}\n\n第二段"} for i in range(count)],
     }
 
@@ -115,7 +115,7 @@ class LetterTest(unittest.TestCase):
             self.skipTest("The PNG exporter needs a CJK font")
         def rows(p):
             image = renderer.render_front(DATA, p, ROOT, cjk, renderer.find_mono_font())
-            return [image.crop((320, 498+37*i, 852, 530+37*i)).tobytes() for i in range(5)]
+            return [image.crop((280, 450+64*i, 852, 502+64*i)).tobytes() for i in range(5)]
         baseline = rows(payload())
         for index, key in enumerate(renderer.STAT_KEYS):
             p = payload()
@@ -145,13 +145,37 @@ class LetterTest(unittest.TestCase):
         with Image.open(io.BytesIO(png)) as front:
             self.assertEqual(front.size, (900, 1200))
             for i, score in enumerate(p["stats"].values()):
-                y = 514 + 37*i
-                tip = 326 + (423*score + 50)//100
+                y = 476 + 64*i
+                tip = 290 + (447*score + 50)//100
                 color = renderer.hex_to_rgba(palette[i])[:3]
-                self.assertEqual(front.getpixel((330, y-5)), color)
+                self.assertEqual(front.getpixel((295, y-5)), color)
                 self.assertEqual(front.getpixel((tip, y-10)), (255,255,255))
-                self.assertEqual(front.getpixel((tip, y+14)), color)
-                self.assertEqual(front.getpixel((747, y-4)), (36,45,80))
+                self.assertEqual(front.getpixel((tip, y+20)), color)
+                self.assertEqual(front.getpixel((733, y-4)), (36,45,80))
+
+    def test_new_metrics_and_back_stamps(self):
+        self.assertEqual(renderer.STAT_KEYS, ("scaling","memory","abstract","survival","independence"))
+        self.assertEqual([label for _,label,_ in renderer.METRICS], ["躺平度","显存健康","抽象指数","存活概率","独立水平"])
+        p = payload()
+        p["stats"]["intimacy"] = p["stats"].pop("independence")
+        with self.assertRaisesRegex(ValueError, "旧版"):
+            renderer.require_stats(p)
+        p = dict(payload(), inscription="给你的题字", stamps=["ATM-er","隐私","ATM-er","Prompt炼丹师","新开窗口洁癖"])
+        letter = renderer.prepare_letter(p, DATA)
+        self.assertEqual(letter["stamps"], ["ATM-er","Prompt炼丹师"])
+        self.assertEqual(letter["inscription"], p["inscription"])
+        self.assertNotIn("附加诊断印章档案", TEMPLATE)
+
+    def test_front_ignores_extra_fields(self):
+        cjk = renderer.find_cjk_font()
+        if not cjk:
+            self.skipTest("The PNG exporter needs a CJK font")
+        p = payload()
+        base = renderer.render_front(DATA,p,ROOT,cjk,None)
+        p.update(nickname="昵称", stamps=["ATM-er"], yearKeyword="关键词", cardQuote="金句",
+                 evidence=["观察"], lateNight="22:01", catchphrase="口头禅", survivalNote="注记")
+        changed = renderer.render_front(DATA,p,ROOT,cjk,None)
+        self.assertEqual(base.tobytes(),changed.tobytes())
 
     def test_zbar_footer(self):
         mark = DATA["layout"]["zbar"]

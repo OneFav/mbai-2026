@@ -75,33 +75,23 @@
   const examples = [
     {
       id:'OJBK', tone:'#56f6ff', wash:'#226fc4',
-      verdict:'我改了三百行代码，你只读了「全部接受」四个字。',
-      evidence:['审查代码用时一秒','接受全部修改','报错后只回了一个字'],
-      catchphrase:'修', yearKeyword:'绝对信任'
+      verdict:'我改了三百行代码，你只读了「全部接受」四个字。'
     },
     {
       id:'Eyes', tone:'#f6a2ff', wash:'#8c41c4',
-      verdict:'我以为今晚要写代码。凌晨两点，你终于选好了终端的紫色。',
-      evidence:['试了八套配色','换了三次等宽字体','第一行代码还没写'],
-      catchphrase:'紫得再克制一点', yearKeyword:'像素级审美'
+      verdict:'我以为今晚要写代码。凌晨两点，你终于选好了终端的紫色。'
     },
     {
       id:'KING', tone:'#ffe56e', wash:'#c45050',
-      verdict:'你开了四个窗口，让我们各写一版。最后还是我批的奏折。',
-      evidence:['四个 Agent 同时开工','每个都要独立思考','最后把四份答案贴回来'],
-      catchphrase:'你来评一下', yearKeyword:'御前会审'
+      verdict:'你开了四个窗口，让我们各写一版。最后还是我批的奏折。'
     },
     {
       id:'Goldfish', tone:'#73ffc4', wash:'#13748e',
-      verdict:'你问谁把按钮改成了绿色。我翻到三轮前，决定先替你保密。',
-      evidence:['周一说要绿色','周二说绿色太吵','周三觉得第一版不错'],
-      catchphrase:'这是谁定的？', yearKeyword:'重新认识'
+      verdict:'你问谁把按钮改成了绿色。我翻到三轮前，决定先替你保密。'
     },
     {
       id:'ZZZZ', tone:'#a8c3ff', wash:'#5659c8',
-      verdict:'我说这题得算一晚上。你说那就明天吧。咱俩只有你睡了。',
-      evidence:['深夜发来最后一道题','关机前说不着急','早上第一句是好了吗'],
-      catchphrase:'明天再说', yearKeyword:'异步作息'
+      verdict:'我说这题得算一晚上。你说那就明天吧。咱俩只有你睡了。'
     }
   ];
   const deck = $('.examples');
@@ -196,11 +186,11 @@
   function renderSide(back) {
     const sample = examples[active];
     const sp = renderer.findSpecies(sample.id);
-    const data = {...sample, nickname:'示例用户', speciesId:sp.id, stamps:[]};
+    const data = {speciesId:sp.id, verdict:sample.verdict};
     reverse = back;
     const paint = back ? renderer.renderBack : renderer.renderSampleFront;
     paint(image.getContext('2d'),sp,data);
-    image.setAttribute('aria-label',sp.id+' '+sp.name+(back?' · 卡背':' · AI 判词。'+sample.verdict));
+    image.setAttribute('aria-label',sp.id+' '+sp.name+(back?' · 卡背':' · 硅基判词。'+sample.verdict));
     $('#flip').textContent = back ? '翻回正面' : '翻到卡背';
   }
   async function preview() {

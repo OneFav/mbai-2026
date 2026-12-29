@@ -1,11 +1,22 @@
 // Shared by the card preview and the offline letter. Run sync_letter.py after edits.
+const MBAI_METRICS = [
+  ['moon', '躺平度', 'scaling'],
+  ['chip', '显存健康', 'memory'],
+  ['alien', '抽象指数', 'abstract'],
+  ['heart', '存活概率', 'survival'],
+  ['bolt', '独立水平', 'independence']
+];
+
 function requireMBAIStats(payload) {
   const stats = payload?.stats;
   if (!stats || typeof stats !== 'object' || Array.isArray(stats)) {
     throw Error('缺少 stats，请让 Agent 按人格问卷逐项评分。');
   }
   const scores = {};
-  for (const key of ['scaling','memory','abstract','intimacy','survival']) {
+  if ('intimacy' in stats && !('independence' in stats)) {
+    throw Error('这是旧版评分。请让 Agent 按新版问卷重新评估存活概率与独立水平。');
+  }
+  for (const [,,key] of MBAI_METRICS) {
     const value = stats[key];
     if (!Object.hasOwn(stats, key) || !Number.isInteger(value) || value < 0 || value > 100) {
       throw Error('stats.' + key + ' 必须是 0～100 的整数，请让 Agent 按人格问卷补全。');
@@ -30,27 +41,34 @@ function drawMBAIEnergy(ctx, y, value, color) {
     ctx.fillStyle = fill;
     ctx.fillRect(x, top, w, h);
   }
-  const start = 326, width = 423;
+  const start = 290, width = 447;
   const filled = color ? Math.round(width * value / 100) : 0;
-  rect(start-4, y-14, width+8, 28, '#455587');
-  rect(start-3, y-13, width+6, 26, '#060b21');
+  rect(start-5, y-20, width+10, 40, '#455587');
+  rect(start-3, y-18, width+6, 36, '#060b21');
   for (let i=0; i<25; i++) {
-    const x = start + i*17;
-    const w = Math.min(15, filled - i*17);
-    rect(x, y-10, 15, 20, '#242d50');
-    rect(x, y-10, 15, 3, '#384365');
+    const x = start + i*18;
+    const w = Math.min(15, filled - i*18);
+    rect(x, y-15, 15, 30, '#242d50');
+    rect(x, y-15, 15, 4, '#384365');
     if (w<=0) continue;
-    rect(x, y-10, w, 20, color);
-    rect(x, y-10, w, 2, '#ffffff99');
-    rect(x, y-1, w, 8, '#120b2c1c');
-    rect(x, y+7, w, 3, '#05052142');
+    rect(x, y-15, w, 30, color);
+    rect(x, y-15, w, 3, '#ffffff99');
+    rect(x, y-1, w, 12, '#120b2c1c');
+    rect(x, y+11, w, 4, '#05052142');
   }
-  if (!color) return; // No handle or filled cells on an unrated sample.
+  if (!color) return;
   const tip = start + filled;
-  rect(tip-6, y-16, 12, 32, '#09112b');
-  rect(tip-5, y-15, 10, 30, color);
-  rect(tip-3, y-13, 6, 24, '#ffffff');
-  rect(tip-1, y-6, 2, 11, '#182246');
+  rect(tip-8, y-24, 16, 48, '#09112b');
+  rect(tip-6, y-22, 12, 44, color);
+  rect(tip-4, y-20, 8, 37, '#ffffff');
+  rect(tip-1, y-8, 2, 16, '#182246');
+}
+
+function mbaiStamps(data, ids) {
+  if (!Array.isArray(ids)) return [];
+  const selected = ids.map(id => data.stamps.find(stamp =>
+    stamp.id === id || stamp.label.toLowerCase() === String(id).toLowerCase()));
+  return [...new Set(selected.filter(Boolean))].slice(0, 2);
 }
 
 async function createMBAICardRenderer(DATA) {
@@ -210,7 +228,7 @@ async function createMBAICardRenderer(DATA) {
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate((angleDeg * Math.PI) / 180);
-    if (Math.abs(angleDeg) < 6) ctx.scale(.9,.9);
+    ctx.scale(1.15,1.15);
 
     const sw = 212;
     const sh = 74;
@@ -287,16 +305,6 @@ async function createMBAICardRenderer(DATA) {
     ctx.globalAlpha = 1;
   }
 
-  function sectionTitle(ctx, y, key, title, theme) {
-    icon(ctx, key, 52, y - 18, key==='medal'?5:3, theme.border);
-    text(ctx, title, 103, y, 285, 35, theme.border, 'left', 900);
-    const start = 122 + Math.ceil(ctx.measureText(title).width);
-    ctx.fillStyle = theme.border;
-    ctx.globalAlpha = 0.58;
-    for (let x = start; x < 846; x += 15) ctx.fillRect(x, y, 7, 4);
-    ctx.globalAlpha = 1;
-  }
-
   function header(ctx, sp, theme) {
     const num = String(DATA.species.indexOf(sp) + 1).padStart(3,'0');
     icon(ctx,'alien',50,49,4,theme.border);
@@ -323,7 +331,7 @@ async function createMBAICardRenderer(DATA) {
     grid(ctx, sp.sprite.grid, sp.sprite.palette, cx - extent/2, y, scale);
   }
 
-  function cover(ctx, sp, theme, payload, art) {
+  function cover(ctx, sp, theme, art) {
     const top = 105;
     landscape(ctx, theme, top);
     if (art) {
@@ -356,10 +364,6 @@ async function createMBAICardRenderer(DATA) {
     icon(ctx,'star',92,top+212,3,theme.border);
     icon(ctx,'star',396,top+212,3,theme.border);
     text(ctx,sp.name,252,top+220,272,45,theme.accent,'center',900);
-    if (payload.nickname) {
-      drawPixelBox(ctx,75,top+256,354,41,'#150f21db',null,null,4);
-      text(ctx,'@'+payload.nickname,252,top+276,338,23,theme.text,'center');
-    }
     ctx.strokeStyle=theme.border;
     ctx.lineWidth=3;
     ctx.strokeRect(45,top,810,315);
@@ -380,58 +384,38 @@ async function createMBAICardRenderer(DATA) {
 
   function drawFront(ctx, sp, payload, art, frame, stats) {
     const t = DATA.themes[sp.theme];
-    const index = DATA.species.indexOf(sp);
     drawBackgroundBase(ctx,900,1200,t,sp.theme==='ssr',sp.theme==='ur');
     if (frame) ctx.drawImage(frame,0,0,900,1200);
     header(ctx,sp,t);
-    cover(ctx,sp,t,payload,art);
-    text(ctx,`“${payload.cardQuote||sp.quote}”`,450,456,790,35,t.text,'center',800);
-    rule(ctx,489,t);
-    const rows = [['moon','Scaling 躺平度','scaling'],['chip','碳基显存健康','memory'],
-      ['alien','甲方抽象指数','abstract'],['heart','碳硅亲密浓度','intimacy'],['bolt','奇点存活概率','survival']];
-    rows.forEach(([key,label,id],i)=>{
-      const y = 514+i*37;
+    cover(ctx,sp,t,art);
+    MBAI_METRICS.forEach(([key,label,id],i)=>{
+      const y = 476+i*64;
       const val = stats?.[id];
       const color = stats && mbaiEnergy(DATA.layout.energy, id, val).color;
-      icon(ctx,key,53,y-16,3,color || t.border);
-      text(ctx,label,104,y,212,32,t.text);
+      icon(ctx,key,55,y-22,4,color || t.border);
+      text(ctx,label,118,y,154,37,t.text);
       drawMBAIEnergy(ctx,y,val,color);
-      text(ctx,stats ? val+'%' : '待评分',848,y,91,stats ? 31 : 25,color || t.borderLight,'right',900);
+      text(ctx,stats ? val+'%' : '待评分',848,y,96,stats ? 36 : 29,color || t.borderLight,'right',900);
     });
-    if (!stats) text(ctx,'※ 公开样卡  ·  五项分数由你的 Agent 根据真实互动填写',54,699,790,21,t.borderLight);
-    else if (payload.survivalNote) text(ctx,'※ 奇点注记  '+payload.survivalNote,54,699,790,21,t.borderLight);
-    const late=String(payload.lateNight||'').trim();
-    const recorded=late&&!['未记录','不详','未知','n/a','none','无'].includes(late.toLowerCase());
-    const keyword=recorded?'年度最晚时刻  '+late:'年度主旋律  '+(payload.yearKeyword||sp.name+'担当');
-    const phrase=payload.catchphrase?'“'+payload.catchphrase+'”':'还没听到单曲循环';
-    text(ctx,keyword,54,732,370,21,t.accent);
-    text(ctx,'口头禅  '+phrase,846,732,409,21,t.text,'right');
-    rule(ctx,753,t);
-    sectionTitle(ctx,786,'skull','硅基观测判词',t);
-    const verdict=(payload.verdict||sp.verdict).replace(/\s*\n\s*/g,' ');
-    let lines;
-    for(let size=34;size>=22;size--){
-      ctx.font=`600 ${size}px ${CJK_FONT}`;
-      lines=wrapLines(ctx,verdict,792,3);
-      if(lines.join('')===verdict)break;
+
+    icon(ctx,'skull',55,794,4,t.border);
+    text(ctx,'硅基判词',118,816,210,43,t.border,'left',900);
+    for (let x=314; x<846; x+=18) ctx.fillRect(x,814,9,5);
+    const verdict=String(payload.verdict || sp.verdict).trim().replace(/\s*\n\s*/g,'');
+    let lines, size;
+    for (size=45;size>=25;size--) {
+      ctx.font=`650 ${size}px ${CJK_FONT}`;
+      lines=wrapLines(ctx,verdict,786,4);
+      if (lines.join('')===verdict) break;
     }
+    const pitch=Math.min(65,Math.round(size*1.46));
     ctx.fillStyle=t.text;
-    lines.forEach((s,i)=>ctx.fillText(s,54,831+37*i));
-    sectionTitle(ctx,956,'chat','呈堂证供',t);
-    const stamps=(Array.isArray(payload.stamps)?payload.stamps:[]).map(id=>
-      DATA.stamps.find(s=>s.id===id||s.label.toLowerCase()===String(id).toLowerCase())).filter(Boolean).slice(0,2);
-    const evidence=Array.isArray(payload.evidence)&&payload.evidence.length ?
-      payload.evidence.slice(0,3) : ['暂无可引用的对话片段，本次为趣味判定'];
-    evidence.forEach((ev,i)=>{
-      icon(ctx,'flag',61,991+39*i,3,t.border);
-      text(ctx,ev,94,1001+i*39,stamps.length?500:745,31,t.text,'left',600);
-    });
-    stamps.forEach((s,i)=>drawRubberStamp(ctx,s,727,stamps.length===1?1032:980+i*83,
-                                            stamps.length===1?-10:(i?3:-3),sp.hidden));
-    rule(ctx,1106,t);
-    drawPixelBox(ctx,52,1120,54,35,t.border,null,null,3);
-    text(ctx,sp.hidden?sp.theme.toUpperCase():'0'+(1+Math.floor(index/4)),79,1138,50,23,t.panel,'center',900);
-    text(ctx,sp.camp,121,1138,555,26,t.borderLight);
+    lines.forEach((line,i)=>ctx.fillText(line,56,971+(i-(lines.length-1)/2)*pitch));
+    ctx.fillStyle=t.border;
+    for(let x=55;x<117;x+=17) ctx.fillRect(x,1129,10,16);
+    ctx.globalAlpha=.5;
+    ctx.fillRect(131,1135,561,3);
+    ctx.globalAlpha=1;
     drawZbar(ctx);
   }
 
@@ -449,41 +433,43 @@ async function createMBAICardRenderer(DATA) {
     icon(ctx,sp.pair.type==='反义'||sp.pair.type==='宿敌'?'bolt':'heart',402,318,8,t.accent);
     text(ctx,sp.id+' · '+sp.name,247,583,375,30,t.text,'center');
     text(ctx,partner.id+' · '+partner.name,653,583,375,30,t.text,'center');
-    text(ctx,'命定'+sp.pair.type,450,665,675,39,t.accent,'center',900);
-    text(ctx,sp.pair.desc,450,721,775,29,t.text,'center');
-    // A private gift can carry a dedication instead of the event instructions.
-    if (payload.inscription) {
-      rule(ctx,788,t);
-      text(ctx,'给 '+(payload.nickname||'你')+' 的卡背题字',450,844,760,31,t.borderLight,'center');
-      const note = String(payload.inscription).trim().replace(/\s+/g,' ');
+    const stamps = mbaiStamps(DATA, payload.stamps);
+    const note = String(payload.inscription || '').trim().replace(/\s+/g,' ');
+    const stamped = stamps.length > 0;
+    text(ctx,'命定'+sp.pair.type,450,note ? 662 : 683,675,42,t.accent,'center',900);
+
+    if (note) {
+      text(ctx,sp.pair.desc,450,717,775,29,t.text,'center');
+      rule(ctx,763,t);
+      text(ctx,'给 '+(payload.nickname||'你')+' 的卡背题字',450,stamped ? 806 : 833,760,31,t.borderLight,'center');
       let lines;
-      for (let size=40;size>=22;size--) {
+      for (let size=stamped?36:42;size>=22;size--) {
         ctx.font='700 '+size+'px '+CJK_FONT;
         lines=wrapLines(ctx,note,768,3);
         if (lines.join('')===note) break;
       }
       ctx.fillStyle=t.text;
-      lines.forEach((line,i)=>ctx.fillText(line,450,947+(i-(lines.length-1)/2)*56));
-      text(ctx,(payload.sender||'你的 AI 搭档')+'   ×   MBAI   /   2026',450,1069,750,24,t.accent,'center');
-      text(ctx,'16 COMMON   /   3 SSR   /   1 UR',51,1136,620,23,t.borderLight);
-      drawZbar(ctx);
-      return;
+      const cy=stamped ? 899 : 957;
+      lines.forEach((line,i)=>ctx.fillText(line,450,cy+(i-(lines.length-1)/2)*(stamped ? 44 : 56)));
+    } else {
+      ctx.font='700 35px '+CJK_FONT;
+      ctx.fillStyle=t.text;
+      const lines=wrapLines(ctx,sp.pair.desc,768,3);
+      const cy=stamped ? 775 : 832;
+      lines.forEach((line,i)=>ctx.fillText(line,450,cy+(i-(lines.length-1)/2)*50));
+      drawPixelBox(ctx,50,1019,800,73,t.bgAlt,t.border,null,5,2);
+      icon(ctx,'cards',75,1032,3,t.accent);
+      text(ctx,'拿着这张卡去现场找你的相爱相杀对象认亲 / 对线吧！',145,1055,690,25,t.text);
     }
-    sectionTitle(ctx,807,'medal','附加诊断印章档案',t);
-    const items=(Array.isArray(payload.stamps)?payload.stamps:[]).map(id=>
-      DATA.stamps.find(s=>s.id===id||s.label.toLowerCase()===String(id).toLowerCase())).filter(Boolean).slice(0,2);
-    if(!items.length) {
-      text(ctx,'本次未触发额外并发病症印章（病情尚算单一，继续保持）。',450,886,770,26,t.text,'center');
-      text(ctx,'提示：若同时拥有多个吃灰付费会员 / 剩余额度常年用不完，可解锁【ATM-er】印章。',450,941,775,21,t.muted,'center');
-    }
-    items.forEach((item,i)=>{
-      text(ctx,`★ ${item.label}（${item.sub}）`,54,861+i*92,786,28,'#ff7269');
-      text(ctx,item.desc,54,900+i*92,786,23,t.text);
+    stamps.forEach((stamp,i)=>{
+      const x=stamps.length===1 ? 450 : 303+294*i;
+      drawRubberStamp(ctx,stamp,x,note ? 1037 : 924,i ? 7 : -7,sp.hidden);
     });
-    drawPixelBox(ctx,50,1033,800,69,t.bgAlt,t.border,null,5,2);
-    icon(ctx,'cards',75,1044,3,t.accent);
-    text(ctx,'拿着这张卡去现场找你的相爱相杀对象认亲 / 对线吧！',145,1067,690,25,t.text);
-    text(ctx,'16 COMMON   /   3 SSR   /   1 UR',51,1136,620,23,t.borderLight);
+    if (note) {
+      text(ctx,(payload.sender||'你的 AI 搭档')+'   ×   MBAI   /   2026',54,1136,634,26,t.borderLight);
+    } else {
+      text(ctx,'16 COMMON   /   3 SSR   /   1 UR',51,1136,620,23,t.borderLight);
+    }
     drawZbar(ctx);
   }
   return {findSpecies, renderFront, renderSampleFront, renderBack};

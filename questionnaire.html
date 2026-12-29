@@ -8,9 +8,9 @@
   <title>给 Agent 的用户人格问卷 · MBAI 2026</title>
   <link rel="icon" href="assets/characters/11-eyes.png">
   <link rel="stylesheet" href="questionnaire.css?v=3">
-  <script defer src="data/species.js?v=7"></script>
-  <script defer src="card-renderer.js?v=7"></script>
-  <script defer src="questionnaire.js?v=3"></script>
+  <script defer src="data/species.js?v=8"></script>
+  <script defer src="card-renderer.js?v=8"></script>
+  <script defer src="questionnaire.js?v=4"></script>
 </head>
 <body>
   <header>
@@ -34,10 +34,10 @@
     <section class="console" aria-label="五项评分互动预览" hidden>
       <div class="metrics" role="group" aria-label="切换指标">
         <button type="button" data-key="scaling"><svg aria-hidden="true" viewBox="0 0 12 12" fill="currentColor"><path d="M4 0h3v1H4zM2 1h4v1H2zM1 2h4v1H1zM1 3h3v1H1zM9 3h1v1H9zM0 4h3v1H0zM8 4h3v1H8zM0 5h3v1H0zM9 5h1v1H9zM0 6h3v1H0zM1 7h3v1H1zM10 7h1v1H10zM1 8h5v1H1zM8 8h3v1H8zM2 9h8v1H2zM3 10h6v1H3z"/></svg>躺平度</button>
-        <button type="button" data-key="memory"><svg aria-hidden="true" viewBox="0 0 12 12" fill="currentColor"><path d="M3 0h1v1H3zM5 0h1v1H5zM7 0h1v1H7zM3 1h1v1H3zM5 1h1v1H5zM7 1h1v1H7zM2 2h8v1H2zM0 3h3v1H0zM9 3h3v1H9zM2 4h1v1H2zM4 4h4v1H4zM9 4h1v1H9zM0 5h3v1H0zM4 5h4v1H4zM9 5h3v1H9zM2 6h1v1H2zM4 6h4v1H4zM9 6h1v1H9zM0 7h3v1H0zM4 7h4v1H4zM9 7h3v1H9zM2 8h1v1H2zM9 8h1v1H9zM2 9h8v1H2zM3 10h1v1H3zM5 10h1v1H5zM7 10h1v1H7zM3 11h1v1H3zM5 11h1v1H5zM7 11h1v1H7z"/></svg>碳基显存</button>
+        <button type="button" data-key="memory"><svg aria-hidden="true" viewBox="0 0 12 12" fill="currentColor"><path d="M3 0h1v1H3zM5 0h1v1H5zM7 0h1v1H7zM3 1h1v1H3zM5 1h1v1H5zM7 1h1v1H7zM2 2h8v1H2zM0 3h3v1H0zM9 3h3v1H9zM2 4h1v1H2zM4 4h4v1H4zM9 4h1v1H9zM0 5h3v1H0zM4 5h4v1H4zM9 5h3v1H9zM2 6h1v1H2zM4 6h4v1H4zM9 6h1v1H9zM0 7h3v1H0zM4 7h4v1H4zM9 7h3v1H9zM2 8h1v1H2zM9 8h1v1H9zM2 9h8v1H2zM3 10h1v1H3zM5 10h1v1H5zM7 10h1v1H7zM3 11h1v1H3zM5 11h1v1H5zM7 11h1v1H7z"/></svg>显存健康</button>
         <button type="button" data-key="abstract"><svg aria-hidden="true" viewBox="0 0 12 12" fill="currentColor"><path d="M2 1h1v1H2zM9 1h1v1H9zM3 2h1v1H3zM8 2h1v1H8zM2 3h8v1H2zM1 4h10v1H1zM0 5h3v1H0zM5 5h2v1H5zM9 5h3v1H9zM0 6h12v1H0zM0 7h1v1H0zM2 7h8v1H2zM11 7h1v1H11zM0 8h1v1H0zM2 8h1v1H2zM9 8h1v1H9zM11 8h1v1H11zM3 9h2v1H3zM7 9h2v1H7z"/></svg>抽象指数</button>
-        <button type="button" data-key="intimacy"><svg aria-hidden="true" viewBox="0 0 12 12" fill="currentColor"><path d="M1 1h3v1H1zM8 1h3v1H8zM0 2h5v1H0zM7 2h5v1H7zM0 3h12v1H0zM0 4h12v1H0zM0 5h12v1H0zM1 6h10v1H1zM2 7h8v1H2zM3 8h6v1H3zM4 9h4v1H4zM5 10h2v1H5z"/></svg>亲密浓度</button>
-        <button type="button" data-key="survival"><svg aria-hidden="true" viewBox="0 0 12 12" fill="currentColor"><path d="M6 0h4v1H6zM5 1h4v1H5zM4 2h4v1H4zM3 3h4v1H3zM2 4h4v1H2zM1 5h10v1H1zM1 6h9v1H1zM5 7h4v1H5zM4 8h4v1H4zM4 9h3v1H4zM3 10h2v1H3zM3 11h1v1H3z"/></svg>存活概率</button>
+        <button type="button" data-key="survival"><svg aria-hidden="true" viewBox="0 0 12 12" fill="currentColor"><path d="M1 1h3v1H1zM8 1h3v1H8zM0 2h5v1H0zM7 2h5v1H7zM0 3h12v1H0zM0 4h12v1H0zM0 5h12v1H0zM1 6h10v1H1zM2 7h8v1H2zM3 8h6v1H3zM4 9h4v1H4zM5 10h2v1H5z"/></svg>存活概率</button>
+        <button type="button" data-key="independence"><svg aria-hidden="true" viewBox="0 0 12 12" fill="currentColor"><path d="M6 0h4v1H6zM5 1h4v1H5zM4 2h4v1H4zM3 3h4v1H3zM2 4h4v1H2zM1 5h10v1H1zM1 6h9v1H1zM5 7h4v1H5zM4 8h4v1H4zM4 9h3v1H4zM3 10h2v1H3zM3 11h1v1H3z"/></svg>独立水平</button>
       </div>
       <div class="content">
         <div class="title">
@@ -66,11 +66,11 @@
       </div>
       <footer>
         <button type="button" id="prev"><i aria-hidden="true"></i>上一题</button>
-        <a href="questionnaire.md">问卷原文 ↗</a>
+        <a href="questionnaire.md?v=4">问卷原文 ↗</a>
         <button type="button" id="next">下一题<i aria-hidden="true"></i></button>
       </footer>
     </section>
-    <p id="loading" role="status">正在载入问卷… <a href="questionnaire.md">查看问卷原文 ↗</a></p>
+    <p id="loading" role="status">正在载入问卷… <a href="questionnaire.md?v=4">查看问卷原文 ↗</a></p>
   </main>
 </body>
 </html>

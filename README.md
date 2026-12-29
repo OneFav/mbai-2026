@@ -2,7 +2,7 @@
 
 > 在你的 Agent 眼里，你是哪种人？把提示词发给它，领取你的 MBAI 人格卡和赛博朋克来临前的 AI 判词，另附一封年末来信。
 
-[活动首页](https://onefav.github.io/mbai-2026/) · [年末附信示例](https://onefav.github.io/mbai-2026/letter.html) · [Agent 指南](prompt.md) · [给 Agent 的人格问卷](https://onefav.github.io/mbai-2026/questionnaire.html) · [模板与字段](report-template.md)
+[活动首页](https://onefav.github.io/mbai-2026/) · [活动介绍](https://onefav.github.io/mbai-2026/event.html) · [年末附信示例](https://onefav.github.io/mbai-2026/letter.html) · [Agent 指南](prompt.md) · [给 Agent 的人格问卷](https://onefav.github.io/mbai-2026/questionnaire.html) · [模板与字段](report-template.md)
 
 ## 写信与拆礼物
 
@@ -11,6 +11,8 @@ Agent 先根据已有的共同记忆写信，写完才切成 3～5 章，标题�
 署名之后才出现礼盒，主动拆开后才能看到角色、赠言、翻面与保存按钮。成品 HTML 内嵌图片和制卡代码。正文、赠言、背景图和原图都不会写进备用制卡链接。
 
 ## 五项评分
+
+依次为躺平度、显存健康、抽象指数、存活概率、独立水平。第四项以礼貌、真诚和相处态度为依据，设想 AI 统治世界后用户的虚构存活概率。第五项沿用核实、纠错和独立判断的标准。旧版数据需要按新版问卷重评，避免把亲密程度套成存活概率。
 
 写完信，Agent 根据真实协作记录回答 [五道题](questionnaire.md)，每项各给 0～100 的整数，再选角色。网站支持拖动能量条预览不同表现，不收集回答，不把试玩数值传给 Agent。改题目时编辑 `questionnaire.md`，网页会读取同一份内容。保留每题的编号、字段名、问题、观察提示和 0、25、50、75、100 五档参考。每档按 `- 刻度 | 短标题 | 描述` 编写。
 
@@ -24,7 +26,7 @@ Agent 先根据已有的共同记忆写信，写完才切成 3～5 章，标题�
 
 - **角色身份固定**。每个物种有独立的轮廓、色块和配饰。`data/species.json` 里的 `character` 记录名称、三条特征与 PNG 相对路径。`sprite` 保存同一份 48×48 可编辑像素稿，点号为透明，其他字符按 `palette` 着色。标准 PNG 按整数倍放大至 768×768。
 - **场景由用户的 Agent 创作**。依照 `prompt.md` 选择一个真实互动，为角色重绘动作、表情和环境。使用 18∶7 无字横幅，左半留给大标题，主角放在右侧。Python 用 `--art scene.png`，网页支持本地 `customArt` 图像数据或「换专属场景」。仍兼容旧版方形图。没有新场景时使用标准立绘。
-- **统一排版**。900×1200 正面保留大幅横图、像素代号、分段属性条和大字正文，卡背展示配对角色及印章说明。网页与 Python 共用调色板、像素字形和图标。
+- **统一排版**。900×1200 正面的角色横幅下只保留五项评分和硅基判词。卡背展示配对角色和题字，有印章时直接盖在卡背。网页与 Python 共用调色板、像素字形和图标。
 
 ---
 
@@ -33,6 +35,8 @@ Agent 先根据已有的共同记忆写信，写完才切成 3～5 章，标题�
 ```text
 mbai-2026/
 ├── index.html            # MBAI 首页，一键复制短提示词或浏览人格卡与判词示例
+├── event.html            # 中关村学院年度分享活动介绍
+├── event.css             # 主题和角色卡展示
 ├── city.css              # 赛博城市首页的排版、卡片与动效
 ├── city.js               # 提示词复制、示例切换、完整样卡与动效开关
 ├── assets/city*.webp     # 横屏、竖屏城市夜景
@@ -61,16 +65,17 @@ mbai-2026/
 
 ---
 
-## 🚀 3 分钟上线（GitHub Pages + 企业钉钉问卷）
+## 🚀 3 分钟上线（GitHub Pages）
 
-### 1. 配置钉钉问卷链接（可选，推荐）
-打开 `data/species.json`，把你们企业钉钉问卷的填表链接填进：
+### 1. 活动介绍与可选的钉钉问卷
+
+首页的「活动介绍」指向 `event.html`，仅展示两个分享主题。制卡台默认隐藏上传入口。需要开放上传时，打开 `data/species.json`，把你们企业钉钉问卷的填表链接填进：
 ```json
 "dingtalkFormUrl": "https://你的钉钉问卷链接"
 ```
 修改了 `data/species.json`、`assets/zbar-white.png` 或 `card-renderer.js` 后，运行 `python3 sync_letter.py`。该命令把标志嵌入物种数据，再同步离线脚本和 `letter.html` 中标注为 CATALOG、CANVAS 的两个内嵌区块，保留其他设计与示例信件。
 
-> 钉钉活动只需保留卡面 PNG 上传入口，物种和印章已印在卡面上。
+> 钉钉活动只需保留卡面 PNG 上传入口，印章只显示在卡背。
 
 ### 2. 推送到公开 GitHub 仓库并开启 GitHub Pages
 ```bash
@@ -88,13 +93,13 @@ git push -u origin main
 按链接发我MBAI人格卡和AI判词 https://onefav.github.io/mbai-2026/prompt.md
 ```
 
-[活动首页](https://onefav.github.io/mbai-2026/)的复制按钮会自动使用当前站点地址。Agent 会先交付可直接打开的年末来信，卡图使用中性文件名，避免剧透。只有在 Agent 没有文件能力时，才需要使用[备用制卡台](https://onefav.github.io/mbai-2026/card.html)的「粘贴 JSON」功能。参加钉钉活动只需上传 PNG。
+[活动首页](https://onefav.github.io/mbai-2026/)的复制按钮会自动使用当前站点地址。Agent 会先交付可直接打开的年末来信，卡图使用中性文件名，避免剧透。只有在 Agent 没有文件能力时，才需要使用[备用制卡台](https://onefav.github.io/mbai-2026/card.html)的「粘贴 JSON」功能。
 
 ---
 
 ## 🛠️ 本地测试方式
 
-- **浏览器直接预览**：双击打开 `index.html` 或 `card.html`（已做 `file://` 免 CORS 兼容），可在页面底部下拉框切换预览全部 **20 张物种卡 + 48×48 标准立绘 + `ATM-er` 红色印章 + 卡背翻面 + 一键导出 PNG**。
+- **浏览器直接预览**：双击打开 `index.html` 或 `card.html`（已做 `file://` 免 CORS 兼容），可在页面底部下拉框切换预览全部 **20 张物种卡 + 48×48 标准立绘 + `ATM-er` 卡背印章 + 卡背翻面 + 一键导出 PNG**。
 - **Python 命令行直出 PNG**（需安装 `pip install pillow`，可选用专属场景参数 `--art`）：
   ```bash
   python3 render_card.py --json mbai_payload.json --out MBAI_2026_card.png

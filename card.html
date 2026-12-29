@@ -139,20 +139,6 @@
     .actions .full { grid-column: 1 / -1; }
     .actions a[download]:not([href]) { opacity: .5; pointer-events: none; }
 
-    .upload-tip {
-      width: 100%;
-      max-width: 520px;
-      border: 3px solid #334155;
-      background: rgba(15, 23, 42, 0.85);
-      padding: 12px 14px;
-      font-size: 12px;
-      line-height: 1.65;
-      color: #cbd5e1;
-      box-shadow: 4px 4px 0 #000;
-      margin-bottom: 14px;
-    }
-    .upload-tip strong { color: var(--accent); }
-
     .demo-bar {
       width: 100%;
       max-width: 520px;
@@ -257,7 +243,7 @@
     <a class="brand" href="index.html">◀ MBAI · 2026</a>
     <div class="nav-links">
       <button class="px-btn small" id="btnPasteJson">📋 粘贴 JSON</button>
-      <a class="px-btn small" href="index.html">🏠 活动首页</a>
+      <a class="px-btn small" href="event.html">活动介绍 ↗</a>
     </div>
   </div>
 
@@ -274,16 +260,12 @@
   </div>
 
   <div class="actions">
-    <a class="px-btn primary full" id="btnDownloadFront" download>💾 导出卡面 PNG（上传钉钉问卷）</a>
+    <a class="px-btn primary full" id="btnDownloadFront" download>💾 导出卡面 PNG</a>
     <button class="px-btn" id="btnFlip">🔄 翻转看卡背</button>
     <button class="px-btn" id="btnUploadArt" title="优先使用 18:7 横幅，角色在右侧，也可上传方形立绘">🎨 换专属场景</button>
     <a class="px-btn full" id="btnDownloadBack" download>📥 导出卡背 PNG</a>
-    <a class="px-btn green full" id="btnDingtalk" href="#" target="_blank" style="display:none;">📤 前往企业钉钉问卷上传卡面</a>
+    <a class="px-btn green full" id="btnDingtalk" href="#" target="_blank" rel="noopener" style="display:none;">📤 前往企业钉钉问卷上传卡面</a>
     <input type="file" id="artFileInput" accept="image/*" style="display:none;" />
-  </div>
-
-  <div class="upload-tip">
-    <strong>📌 钉钉活动上传指引：</strong>点击上方「导出卡面 PNG」保存高清竖版像素卡（<code>900×1200</code>），直接上传至企业钉钉问卷的图片题即可参与活动！
   </div>
 
   <div class="demo-bar">
@@ -292,14 +274,14 @@
     <label for="speciesSelect">🎲 快速预览全套 20 张 MBAI 物种卡（调试 / 主办方预览）：</label>
     <div class="demo-row">
       <select id="speciesSelect" class="px-select"></select>
-      <button class="px-btn small pink" id="btnToggleStamp">🏷️ 试盖 ATM-er</button>
+      <button class="px-btn small pink" id="btnToggleStamp">🏷️ 卡背试盖 ATM-er</button>
     </div>
   </div>
 
   <div class="modal-mask" id="jsonModal">
     <div class="modal">
       <h3>📋 粘贴 AI 输出的 MBAI JSON</h3>
-      <p>粘贴 Agent 生成的制卡 JSON。请让它先完成<a style="color:var(--accent)" href="questionnaire.html?v=3" target="_blank" rel="noopener">人格问卷</a>，在 stats 中填齐五项分数。</p>
+      <p>粘贴 Agent 生成的制卡 JSON。请让它先完成<a style="color:var(--accent)" href="questionnaire.html?v=4" target="_blank" rel="noopener">人格问卷</a>，在 stats 中填齐五项分数。</p>
       <p id="validation" role="alert" style="color:var(--pink)" hidden></p>
       <textarea id="jsonInput" class="px-textarea" placeholder='{"nickname":"碳基打工人","speciesId":"KING",...}'></textarea>
       <div class="modal-actions">
@@ -311,9 +293,9 @@
 
   <div class="toast" id="toast">已保存 PNG 卡面！</div>
 
-  <script src="data/species.js?v=7"></script>
-  <script src="card-fields.js"></script>
-  <script src="card-renderer.js?v=7"></script>
+  <script src="data/species.js?v=8"></script>
+  <script src="card-fields.js?v=2"></script>
+  <script src="card-renderer.js?v=8"></script>
   <script>
     (function () {
       let DATA = window.__MBAI_INLINE_DATA__ || window.MBAI_DATA || null;
@@ -351,14 +333,9 @@
         const sp = findSpecies(speciesId);
         return {
           [sample]: true,
-          nickname: '公开样卡',
           speciesId: sp.id,
           verdict: sp.verdict,
-          evidence: ['此处展示 Agent 对你的观察', '公开样卡仅供预览'],
-          stamps: withStamp ? ['ATM-er'] : [],
-          lateNight: sp.id === 'npy' ? '03:17' : '未记录',
-          catchphrase: sp.id === 'Human 0.5B' ? '太长不看，给三点' : (sp.id === 'OJBK' ? '修' : '再帮我改一版'),
-          yearKeyword: sp.name + '大师'
+          stamps: withStamp ? ['ATM-er'] : []
         };
       }
 
@@ -444,7 +421,9 @@
           link.download = `MBAI_2026_${safeId}${suffix}.png`;
           link.href = canvas.toDataURL('image/png');
         }
-        currentPayload=payload;
+        currentPayload={...payload, stamps:mbaiStamps(DATA, payload.stamps).map(stamp=>stamp.id)};
+        const toggle = document.getElementById('btnToggleStamp');
+        toggle.textContent=currentPayload.stamps.includes('ATM-er') ? '移除 ATM-er 印章' : '🏷️ 卡背试盖 ATM-er';
         document.getElementById('loadError').hidden=true;
         document.querySelector('.stage').style.display='';
         document.querySelectorAll('.actions button, #btnToggleStamp').forEach(el=>el.disabled=false);
@@ -479,7 +458,7 @@
         // Try fresh JSON if over HTTP, fallback gracefully to species.js
         if (window.location.protocol.startsWith('http') && !window.__MBAI_INLINE_DATA__) {
           try {
-            const resp = await fetch('data/species.json?v=7');
+            const resp = await fetch('data/species.json?v=8');
             if (resp.ok) DATA = await resp.json();
           } catch (_) {}
         }
@@ -534,11 +513,16 @@
           renderAll(makeDemoPayload(e.target.value, hasStamp));
         });
 
-        document.getElementById('btnToggleStamp').addEventListener('click', () => {
+        document.getElementById('btnToggleStamp').addEventListener('click', async () => {
           const stamps = new Set(currentPayload.stamps || []);
           if (stamps.has('ATM-er')) stamps.delete('ATM-er');
-          else stamps.add('ATM-er');
-          renderAll({ ...currentPayload, stamps: Array.from(stamps) });
+          else if (stamps.size >= 2) {
+            if (!isBack) btnFlip.click();
+            showToast('卡背已有两枚印章');
+            return;
+          } else stamps.add('ATM-er');
+          await renderAll({ ...currentPayload, stamps: [...stamps] });
+          if (!isBack) btnFlip.click();
         });
 
         const modal = document.getElementById('jsonModal');
@@ -556,7 +540,9 @@
             const parsed = JSON.parse(raw);
             parsed.stats = requireMBAIStats(parsed);
             const cardFields = shareableCardFields(parsed);
-            const ok = await renderAll({...cardFields, customArt:parsed.customArt});
+            const ok = await renderAll({...cardFields, customArt:parsed.customArt,
+              inscription:parsed.inscription, nickname:parsed.nickname, sender:parsed.sender});
+            if (isBack) btnFlip.click();
             modal.classList.remove('open');
             window.location.hash = 'd=' + encodeBase64UrlUtf8(JSON.stringify(cardFields));
             if (ok) showToast('像素卡面已更新！');

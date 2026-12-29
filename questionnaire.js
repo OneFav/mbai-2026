@@ -1,7 +1,7 @@
 'use strict';
 
 // Five reference points describe a continuous 0–100 preview, not selectable answers.
-const axes = ['scaling', 'memory', 'abstract', 'intimacy', 'survival'];
+const axes = ['scaling', 'memory', 'abstract', 'survival', 'independence'];
 
 function parseQuestions(text) {
   const sections = text.split(/^## +/m).filter(part => /^\d+ · /.test(part));
@@ -173,7 +173,7 @@ function enablePreview(questions) {
 }
 
 async function loadQuestions() {
-  const response = await fetch('questionnaire.md', {cache:'no-cache'});
+  const response = await fetch('questionnaire.md?v=4', {cache:'no-cache'});
   if (!response.ok) throw Error('问卷暂未加载');
   enablePreview(parseQuestions(await response.text()));
 }

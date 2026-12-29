@@ -182,35 +182,6 @@ def draw_rainbow_border(draw, x, y, w, h, bw=8):
         draw.rectangle([cx, cy, cx + 9, cy + 9], fill=gold)
 
 
-def draw_stamp_overlay(img: Image.Image, stamp_obj: dict, cx: int, cy: int, angle: float, is_golden: bool, cjk_path, mono_path):
-    sw, sh = 214, 76
-    layer = Image.new("RGBA", (sw + 12, sh + 12), (0, 0, 0, 0))
-    d = ImageDraw.Draw(layer)
-    ink = hex_to_rgba("#FDE047") if is_golden else hex_to_rgba("#FF3B5C")
-    bg = (20, 14, 4, 224) if is_golden else (28, 6, 14, 224)
-
-    d.rectangle([6, 6, 6 + sw - 1, 6 + sh - 1], fill=bg, outline=ink, width=5)
-    d.rectangle([13, 13, 6 + sw - 8, 6 + sh - 8], outline=ink, width=2)
-
-    f_sub = load_font(cjk_path, 15)
-    t1 = f"★ {stamp_obj['label']} ★"
-    t2 = stamp_obj["sub"]
-    for size in range(21, 12, -1):
-        f_top = load_font(cjk_path, size)
-        w1 = text_width(d, t1, f_top)
-        if w1 <= sw - 30:
-            break
-    w2 = text_width(d, t2, f_sub)
-    d.text((6 + (sw - w1) / 2, 19), t1, font=f_top, fill=ink)
-    d.text((6 + (sw - w2) / 2, 48), t2, font=f_sub, fill=ink)
-
-    if abs(angle) < 6:
-        layer = layer.resize((203, 79), Image.LANCZOS)
-    rotated = layer.rotate(angle, resample=Image.BICUBIC, expand=True)
-    rw, rh = rotated.size
-    img.paste(rotated, (int(cx - rw / 2), int(cy - rh / 2)), rotated)
-
-
 def find_species(data, sid):
     norm = str(sid or "").strip().lower()
     for sp in data["species"]:
@@ -242,7 +213,14 @@ def load_custom_art(art_spec: str, base_dir: Path):
     return None
 
 
-STAT_KEYS = ("scaling", "memory", "abstract", "intimacy", "survival")
+METRICS = (
+    ("moon", "躺平度", "scaling"),
+    ("chip", "显存健康", "memory"),
+    ("alien", "抽象指数", "abstract"),
+    ("heart", "存活概率", "survival"),
+    ("bolt", "独立水平", "independence"),
+)
+STAT_KEYS = tuple(key for _, _, key in METRICS)
 
 
 def energy_color(rules, key, value):
@@ -254,26 +232,26 @@ def energy_color(rules, key, value):
 
 def draw_energy(rect, y, value, color):
     """Pixel geometry shared with drawMBAIEnergy in card-renderer.js."""
-    start, width = 326, 423
+    start, width = 290, 447
     filled = (width * value + 50) // 100
-    rect(start-4, y-14, width+8, 28, "#455587")
-    rect(start-3, y-13, width+6, 26, "#060b21")
+    rect(start-5, y-20, width+10, 40, "#455587")
+    rect(start-3, y-18, width+6, 36, "#060b21")
     for i in range(25):
-        x = start + i*17
-        w = min(15, filled - i*17)
-        rect(x, y-10, 15, 20, "#242d50")
-        rect(x, y-10, 15, 3, "#384365")
+        x = start + i*18
+        w = min(15, filled - i*18)
+        rect(x, y-15, 15, 30, "#242d50")
+        rect(x, y-15, 15, 4, "#384365")
         if w <= 0:
             continue
-        rect(x, y-10, w, 20, color)
-        rect(x, y-10, w, 2, (255, 255, 255, 153))
-        rect(x, y-1, w, 8, (18, 11, 44, 28))
-        rect(x, y+7, w, 3, (5, 5, 33, 66))
+        rect(x, y-15, w, 30, color)
+        rect(x, y-15, w, 3, (255, 255, 255, 153))
+        rect(x, y-1, w, 12, (18, 11, 44, 28))
+        rect(x, y+11, w, 4, (5, 5, 33, 66))
     tip = start + filled
-    rect(tip-6, y-16, 12, 32, "#09112b")
-    rect(tip-5, y-15, 10, 30, color)
-    rect(tip-3, y-13, 6, 24, "#ffffff")
-    rect(tip-1, y-6, 2, 11, "#182246")
+    rect(tip-8, y-24, 16, 48, "#09112b")
+    rect(tip-6, y-22, 12, 44, color)
+    rect(tip-4, y-20, 8, 37, "#ffffff")
+    rect(tip-1, y-8, 2, 16, "#182246")
 
 
 def require_stats(payload):
@@ -281,6 +259,8 @@ def require_stats(payload):
     stats = payload.get("stats") if isinstance(payload, dict) else None
     if not isinstance(stats, dict):
         raise ValueError("缺少 stats，请让 Agent 按人格问卷逐项评分。")
+    if "intimacy" in stats and "independence" not in stats:
+        raise ValueError("旧版 stats 请按新版问卷重新评估存活概率与独立水平。")
     for key in STAT_KEYS:
         value = stats.get(key)
         if type(value) not in (int, float) or not 0 <= value <= 100 or int(value) != value:
@@ -327,7 +307,6 @@ def render_front(data: dict, payload: dict, base_dir: Path, cjk_path, mono_path,
     # Match the browser's 900 x 1200 card. All graphics are in species.json.
     art = data["layout"]
     accent, border, paper = theme["accent"], theme["border"], theme["text"]
-    pale = theme["borderLight"]
     index = data["species"].index(sp)
 
     def rect(x, y, w, h, color):
@@ -363,12 +342,6 @@ def render_front(data: dict, payload: dict, base_dir: Path, cjk_path, mono_path,
                     if bits & (16 >> i):
                         rect(x+i*scale, y+j*scale, scale+bold, scale, color)
             x += 6*scale + bold
-
-    def section(y, symbol, title):
-        icon(symbol, 52, y-18, 3, border)
-        label(103, y, title, 35, 285, border, heavy=True)
-        for pos in range(122+35*len(title), 846, 15):
-            rect(pos, y, 7, 4, hex_to_rgba(border, 146))
 
     icon("alien", 50, 49, 4, border)
     word("MBAI", 114, 51, 5, paper, 1)
@@ -413,60 +386,31 @@ def render_front(data: dict, payload: dict, base_dir: Path, cjk_path, mono_path,
     for x in (92,396):
         icon("star", x, 317, 3, border)
     label(252, 325, sp["name"], 45, 272, accent, "center", True)
-    if payload.get("nickname"):
-        draw_pixel_box(draw, 75, 361, 354, 41, (21,15,33,219), notch=4)
-        label(252, 381, "@"+str(payload["nickname"]), 23, 338, paper, "center")
     draw.rectangle((45,105,854,419), outline=border, width=3)
-    label(450, 456, f"“{payload.get('cardQuote') or sp['quote']}”", 35, 790, paper, "center", True)
-    for y in (489,753,1106):
-        rect(49,y,802,2,hex_to_rgba(border,120))
-
-    rows = [("moon","Scaling 躺平度","scaling"), ("chip","碳基显存健康","memory"),
-            ("alien","甲方抽象指数","abstract"), ("heart","碳硅亲密浓度","intimacy"),
-            ("bolt","奇点存活概率","survival")]
-    for i,(symbol, name, key) in enumerate(rows):
-        y = 514+i*37
+    for i,(symbol, name, key) in enumerate(METRICS):
+        y = 476+i*64
         val = stats[key]
         tone = energy_color(art["energy"], key, val)
-        icon(symbol, 53, y-16, 3, tone)
-        label(104, y, name, 32, 212, heavy=True)
+        icon(symbol, 55, y-22, 4, tone)
+        label(118, y, name, 37, 154, heavy=True)
         draw_energy(rect, y, val, tone)
-        label(848,y,f"{val}%",31,91,tone,"right",True)
-    if payload.get("survivalNote"):
-        label(54,699,"※ 奇点注记  "+payload["survivalNote"],21,790,pale)
-    late = str(payload.get("lateNight") or "").strip()
-    recorded = late and late.lower() not in {"未记录","不详","未知","n/a","none","无"}
-    keyword = "年度最晚时刻  "+late if recorded else "年度主旋律  "+(payload.get("yearKeyword") or sp["name"]+"担当")
-    phrase = f"“{payload['catchphrase']}”" if payload.get("catchphrase") else "还没听到单曲循环"
-    label(54,732,keyword,21,370,accent)
-    label(846,732,"口头禅  "+phrase,21,409,paper,"right")
+        label(848,y,f"{val}%",36,96,tone,"right",True)
 
-    section(786,"skull","硅基观测判词")
-    verdict = " ".join((payload.get("verdict") or sp["verdict"]).splitlines())
-    for size in range(34,21,-1):
-        lines = wrap_lines(draw, verdict, load_font(cjk_path,size), 792, 3)
+    icon("skull", 55, 794, 4, border)
+    label(118,816,"硅基判词",43,210,border,heavy=True)
+    for x in range(314,846,18):
+        rect(x,814,9,5,border)
+    verdict = "".join(str(payload.get("verdict") or sp["verdict"]).strip().splitlines())
+    for size in range(45,24,-1):
+        lines = wrap_lines(draw, verdict, load_font(cjk_path,size), 786, 4)
         if "".join(lines) == verdict:
             break
+    pitch = min(65, int(size*1.46 + .5))
     for i,value in enumerate(lines):
-        label(54,831+37*i,value,size,792)
-    section(956,"chat","呈堂证供")
-    stamps = []
-    for sid in (payload.get("stamps") or [])[:2]:
-        stamp = next((s for s in data["stamps"] if s["id"]==sid or s["label"].lower()==str(sid).lower()),None)
-        if stamp:
-            stamps.append(stamp)
-    evidence = payload.get("evidence") or ["暂无可引用的对话片段，本次为趣味判定"]
-    for i,value in enumerate(evidence[:3]):
-        icon("flag",61,991+39*i,3,border)
-        label(94,1001+39*i,value,31,500 if stamps else 745)
-    for i,stamp in enumerate(stamps):
-        y,angle = (1032,10) if len(stamps)==1 else (980+i*83,3 if i==0 else -3)
-        draw_stamp_overlay(img,stamp,727,y,angle,sp["hidden"],cjk_path,mono_path)
-
-    draw_pixel_box(draw,52,1120,54,35,border,notch=3)
-    group = sp["theme"].upper() if sp["hidden"] else f"{index//4+1:02d}"
-    label(79,1138,group,23,50,theme["panel"],"center",True)
-    label(121,1138,sp["camp"],26,555,pale)
+        label(56,round(971+(i-(len(lines)-1)/2)*pitch),value,size,786)
+    for x in range(55,117,17):
+        rect(x,1129,10,16,border)
+    rect(131,1135,561,3,hex_to_rgba(border,128))
     mark = art["zbar"]
     with Image.open(io.BytesIO(base64.b64decode(mark["png"]))) as logo:
         img.paste(logo, (mark["x"], mark["y"]), logo)
@@ -507,6 +451,11 @@ def prepare_letter(payload, data):
             raise ValueError(f"{key} 应为字符串。")
         if value and value.strip():
             result[key] = value.strip()
+    # Only recognised stamp IDs are embedded, never private judging notes.
+    if isinstance(payload.get("stamps"), list):
+        known = {stamp["id"] for stamp in data["stamps"]}
+        result["stamps"] = list(dict.fromkeys(s for s in payload["stamps"]
+                                             if isinstance(s, str) and s in known))[:2]
     if result.get("date"):
         try:
             result["date"] = date.fromisoformat(result["date"]).isoformat()
@@ -556,8 +505,8 @@ def main():
     parser.add_argument("--data", default="data/species.json", help="species.json 路径（默认 data/species.json）")
     parser.add_argument("--stats", type=int, nargs=5, metavar=STAT_KEYS, help="快捷制卡时依次提供问卷的五个整数分数")
     parser.add_argument("--species", help="快捷演示模式：直接指定物种 ID（如 KING / 404 / ZZZZ）")
-    parser.add_argument("--stamp", action="append", default=[], help="演示模式下附加印章（如 --stamp ATM-er）")
-    parser.add_argument("--nickname", default="碳基观测样本", help="演示模式下用户昵称")
+    parser.add_argument("--stamp", action="append", default=[], help="卡背印章（如 --stamp ATM-er），正面 PNG 不含印章")
+    parser.add_argument("--nickname", default="碳基观测样本", help="信件或卡背昵称，不出现在正面")
     parser.add_argument("--art", default="", help="用户 Agent 创作的场景横幅（18:7，角色在右侧）或方形像素立绘")
     parser.add_argument("--art-nearest", action="store_true", help="对专属像素立绘强制使用最近邻像素缩放")
     parser.add_argument("--font", default="", help="手动指定中文字体路径")
@@ -595,15 +544,7 @@ def main():
             "speciesId": sp["id"],
             "stats": dict(zip(STAT_KEYS, args.stats)),
             "verdict": sp["verdict"],
-            "evidence": [
-                f"2026 高频表现完全命中「{sp['name']}」图鉴特征",
-                "硅基搭档已从对话里认出你的画风",
-                "已生成高清 PNG 准备上传企业钉钉问卷",
-            ],
             "stamps": args.stamp,
-            "lateNight": "未记录",
-            "catchphrase": "帮我改一下",
-            "yearKeyword": f"{sp['name']}担当",
         }
 
     if not isinstance(payload, dict):

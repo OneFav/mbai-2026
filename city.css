@@ -401,3 +401,35 @@ header nav { gap:clamp(16px,2.5vw,42px) }
   #motion .wave { display:none }
   header nav { gap:10px }
 }
+
+/* Link to the two annual sharing topics. */
+.event-link {
+  display:flex; align-items:center; gap:10px; width:min(34vw,100%,588px);
+  min-height:47px; margin-top:clamp(12px,2svh,28px); color:var(--aqua);
+  border-top:1px dashed #7795c87d; padding:10px 0 0;
+  text-shadow:0 2px 4px #010627;
+}
+.event-link svg { width:23px; flex:none; shape-rendering:crispEdges }
+.event-link strong { white-space:nowrap; font-size:clamp(16px,1.29vw,22px) }
+.event-link small { color:#d8def9; font-size:clamp(13px,1.03vw,18px); line-height:1.4 }
+.event-link span { margin-left:auto; font:800 25px/1 var(--mono) }
+.event-link:hover strong,.event-link:hover span { color:var(--gold) }
+@media(max-width:1120px) { .event-link { width:39vw; gap:7px } }
+@media(max-aspect-ratio:9/10), (max-width:780px) and (orientation:portrait) {
+  .event-link { width:min(90vw,430px); margin:1.55svh auto 0; gap:6px; min-height:41px; padding-top:6px; justify-content:center }
+  .event-link svg { width:19px }
+  .event-link strong { font-size:15px }
+  .event-link small { font-size:clamp(11px,3.12vw,14px) }
+  .event-link span { margin-left:0; font-size:20px }
+}
+@media(max-height:760px) and (orientation:portrait) {
+  main { gap:max(12px,2svh); padding-bottom:10px }
+  .event-link { margin-top:8px; padding-top:4px; min-height:36px }
+}
+@media(max-height:660px) and (orientation:landscape), (max-width:880px) and (orientation:landscape) {
+  .event-link { width:40vw; gap:6px; margin-top:8px; padding-top:5px; min-height:36px }
+  .event-link svg { width:17px }
+  .event-link strong { font-size:14px }
+  .event-link small { font-size:11px }
+}
+@media(max-width:360px) { .event-link svg {display:none} }
