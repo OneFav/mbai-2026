@@ -4,77 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#060926">
+  <meta name="description" content="拉动能量条，看看不同分数对应的行为。正式问卷由你的 Agent 根据真实互动独立完成。">
   <title>给 Agent 的用户人格问卷 · MBAI 2026</title>
   <link rel="icon" href="assets/characters/11-eyes.png">
-  <style>
-    * {box-sizing:border-box}
-    :root {color-scheme:dark;--ink:#f3f6ff;--cyan:#65f5ff;--gold:#ffe249;--muted:#c6d2f6;--mono:Menlo,Consolas,monospace}
-    body {background:#070923;color:var(--ink);margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
-    body:before {content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(#0305225e,#070928aa),url("assets/city.webp") center bottom/100% 100% no-repeat}
-    h1,h2,p,dl,dd {margin:0}
-    a {color:inherit;text-decoration:none}
-    a:hover,summary:hover {color:var(--cyan)}
-    :focus-visible {outline:3px solid var(--gold);outline-offset:3px}
-    header,main {width:min(1090px,86%);margin:auto}
-    header,header a,.tag,.scale div,.brand,footer {display:flex;align-items:center}
-    header {justify-content:space-between;padding:28px 0 22px}
-    header a {gap:12px;font-weight:650;font-size:15px;min-height:44px}
-    header a:before {content:"";width:10px;height:10px;border:solid var(--cyan);border-width:3px 0 0 3px;transform:rotate(-45deg)}
-    header img {width:73px;height:auto}
-    main {display:grid;grid-template-columns:34% 1fr;gap:6%;align-items:start;padding:clamp(18px,5vh,72px) 0 90px}
-    .intro {position:sticky;top:40px;text-shadow:0 2px 4px #040424}
-    .brand {gap:9px;align-items:start}
-    .brand img {width:114px}
-    .brand b {font:900 15px/1.45 var(--mono);letter-spacing:-.06em;color:#0c0e2b;padding:0 5px;background:var(--gold);box-shadow:2px 3px #ec4482;transform:skew(-7deg);text-shadow:none}
-    h1 {font-weight:850;font-size:clamp(34px,4vw,52px);margin:20px 0 14px;line-height:1.18;letter-spacing:.02em}
-    .who {font-size:clamp(19px,1.65vw,23px);font-weight:700;color:var(--gold)}
-    .explain {margin-top:18px;color:var(--muted);font-size:16px;line-height:1.86;max-width:21em}
-    .explain b {color:#fff;white-space:nowrap}
-    .explain + .explain {margin-top:9px;font-size:14px;color:#b6c5ed}
-    .owl {position:relative;display:block;width:150px;image-rendering:pixelated;filter:drop-shadow(0 7px 1px #060722) drop-shadow(0 0 16px #8d46ff4f);margin:24px 0}
-    .paper {background:#090d2cf5;border:1px solid #6674ba91;box-shadow:0 6px 0 #070722,0 15px 60px #02051f99;min-width:0}
-    .tag {background:#131a42;padding:14px 24px;border-bottom:1px solid #425582;color:var(--muted);font-weight:650;font-size:14px;gap:10px}
-    .tag:before {content:"";width:8px;height:8px;background:var(--cyan);box-shadow:0 0 10px #33fcff99}
-    .tag span {margin-left:auto;color:var(--cyan);letter-spacing:.06em}
-    details {border-bottom:1px solid #31406a}
-    details[open] {background:linear-gradient(115deg,#132355,#0e1535);box-shadow:inset 3px 0 var(--cyan)}
-    summary {display:grid;grid-template-columns:39px 1fr 18px;gap:10px;align-items:start;cursor:pointer;list-style:none;padding:19px 24px}
-    summary::-webkit-details-marker {display:none}
-    summary:after {content:"+";font:700 23px/1 var(--mono);text-align:center;color:var(--cyan)}
-    details[open] summary:after {content:"−"}
-    .num {font:800 20px/1.22 var(--mono);color:var(--cyan)}
-    .subject {display:block;font-weight:700;font-size:14px;color:#aebfe8;line-height:1.65}
-    details[open] .subject {color:var(--cyan)}
-    .question {display:block;font-weight:700;line-height:1.58;font-size:clamp(16px,1.35vw,19px);margin-top:3px}
-    .inside {padding:0 38px 22px 73px;color:#d0dbf9;line-height:1.67;font-size:15px}
-    .scale {margin-top:14px;display:grid;gap:9px}
-    .scale div {align-items:start;gap:14px}
-    dt {font:700 15px/1.6 var(--mono);background:#0a1032;color:var(--gold);width:48px;flex-shrink:0;text-align:center}
-    footer {gap:10px;padding:17px 24px;font-size:13px;color:#b8c6ea;justify-content:space-between;flex-wrap:wrap}
-    footer a {color:var(--cyan);text-decoration:underline;text-underline-offset:4px;line-height:1.8}
-    .loading {padding:22px;line-height:1.7}
-    @media(max-width:900px) {
-      header,main {width:min(92%,670px)}
-      header {padding:calc(8px + env(safe-area-inset-top)) 4px 10px}
-      header img {width:58px}
-      main {display:block;padding:12px 0 60px}
-      .intro {position:relative;top:auto;margin:0 4px 22px}
-      .owl {position:absolute;top:0;right:0;margin:0;width:clamp(72px,24vw,124px)}
-      .brand img {width:84px}
-      .brand b {font-size:12px}
-      h1 {font-size:clamp(30px,7.6vw,42px);margin:11px 0 9px}
-      .who {font-size:clamp(16px,4.45vw,21px)}
-      .explain {max-width:35em;font-size:15px;line-height:1.7;margin-top:14px}
-      .tag,footer {padding:13px 16px}
-      summary {padding:15px 16px;grid-template-columns:27px 1fr 14px;gap:8px}
-      .num {font-size:17px}
-      .inside {padding:0 19px 20px 51px;font-size:14px}
-      .scale div {gap:10px}
-      dt {font-size:14px;width:36px}
-    }
-    @media(max-aspect-ratio:9/10) {body:before {background-image:linear-gradient(#03052250,#070927a8),url("assets/city-mobile.webp")}}
-    @media(max-width:420px) {.inside {padding-left:18px}.tag {font-size:13px}.explain {font-size:14px}}
-  </style>
+  <link rel="stylesheet" href="questionnaire.css?v=2">
+  <script defer src="questionnaire.js?v=2"></script>
 </head>
 <body>
   <header>
@@ -86,56 +20,55 @@
       <div class="brand"><img src="assets/mbai.svg" alt="MBAI"><b>2026</b></div>
       <h1>用户人格问卷</h1>
       <p class="who">这次，换你的 Agent 作答。</p>
-      <p class="explain">你只管看题。你的 Agent 会回顾你们的真实对话，为每题找一个具体依据，<b>分别打出 0～100 分</b>，再选人格卡。</p>
-      <p class="explain">没有依据就不凑分。网站不收集回答，也不读取你的聊天记录。</p>
-      <img class="owl" alt="" src="assets/characters/11-eyes.png">
+      <p class="explain"><b>拖动能量条</b>，看看每个分数对应的表现。<br>试玩不保存，正式评分只看真实对话。</p>
+      <div class="hologram" aria-hidden="true">
+        <span class="aura"></span>
+        <span class="orbit"></span>
+        <span class="base"></span>
+        <span class="sprite"><img class="owl" alt="" src="assets/characters/11-eyes.png" width="768" height="768"></span>
+        <span class="beam"></span>
+      </div>
     </div>
-    <section class="paper" aria-label="五道问题和评分参考">
-      <div class="tag">共 5 题 · 只读预览<span>点题目看评分依据</span></div>
-      <div id="items"><p class="loading">如未显示题目，请打开下方的问卷原文。</p></div>
-      <footer><span>各项独立计分，不算总分。</span><a href="questionnaire.md">问卷原文与交卷说明 ↗</a></footer>
+    <section class="console" aria-label="五项评分互动预览" hidden>
+      <div class="metrics" role="group" aria-label="切换指标">
+        <button type="button" data-key="scaling"><svg aria-hidden="true" viewBox="0 0 12 12" fill="currentColor"><path d="M4 0h3v1H4zM2 1h4v1H2zM1 2h4v1H1zM1 3h3v1H1zM9 3h1v1H9zM0 4h3v1H0zM8 4h3v1H8zM0 5h3v1H0zM9 5h1v1H9zM0 6h3v1H0zM1 7h3v1H1zM10 7h1v1H10zM1 8h5v1H1zM8 8h3v1H8zM2 9h8v1H2zM3 10h6v1H3z"/></svg>躺平度</button>
+        <button type="button" data-key="memory"><svg aria-hidden="true" viewBox="0 0 12 12" fill="currentColor"><path d="M3 0h1v1H3zM5 0h1v1H5zM7 0h1v1H7zM3 1h1v1H3zM5 1h1v1H5zM7 1h1v1H7zM2 2h8v1H2zM0 3h3v1H0zM9 3h3v1H9zM2 4h1v1H2zM4 4h4v1H4zM9 4h1v1H9zM0 5h3v1H0zM4 5h4v1H4zM9 5h3v1H9zM2 6h1v1H2zM4 6h4v1H4zM9 6h1v1H9zM0 7h3v1H0zM4 7h4v1H4zM9 7h3v1H9zM2 8h1v1H2zM9 8h1v1H9zM2 9h8v1H2zM3 10h1v1H3zM5 10h1v1H5zM7 10h1v1H7zM3 11h1v1H3zM5 11h1v1H5zM7 11h1v1H7z"/></svg>碳基显存</button>
+        <button type="button" data-key="abstract"><svg aria-hidden="true" viewBox="0 0 12 12" fill="currentColor"><path d="M2 1h1v1H2zM9 1h1v1H9zM3 2h1v1H3zM8 2h1v1H8zM2 3h8v1H2zM1 4h10v1H1zM0 5h3v1H0zM5 5h2v1H5zM9 5h3v1H9zM0 6h12v1H0zM0 7h1v1H0zM2 7h8v1H2zM11 7h1v1H11zM0 8h1v1H0zM2 8h1v1H2zM9 8h1v1H9zM11 8h1v1H11zM3 9h2v1H3zM7 9h2v1H7z"/></svg>抽象指数</button>
+        <button type="button" data-key="intimacy"><svg aria-hidden="true" viewBox="0 0 12 12" fill="currentColor"><path d="M1 1h3v1H1zM8 1h3v1H8zM0 2h5v1H0zM7 2h5v1H7zM0 3h12v1H0zM0 4h12v1H0zM0 5h12v1H0zM1 6h10v1H1zM2 7h8v1H2zM3 8h6v1H3zM4 9h4v1H4zM5 10h2v1H5z"/></svg>亲密浓度</button>
+        <button type="button" data-key="survival"><svg aria-hidden="true" viewBox="0 0 12 12" fill="currentColor"><path d="M6 0h4v1H6zM5 1h4v1H5zM4 2h4v1H4zM3 3h4v1H3zM2 4h4v1H2zM1 5h10v1H1zM1 6h9v1H1zM5 7h4v1H5zM4 8h4v1H4zM4 9h3v1H4zM3 10h2v1H3zM3 11h1v1H3z"/></svg>存活概率</button>
+      </div>
+      <div class="content">
+        <div class="title">
+          <h2><span id="number"></span><span id="subject"></span></h2>
+          <div class="score" aria-hidden="true"><span id="points"></span><span>%</span></div>
+        </div>
+        <p id="question"></p>
+        <p id="hint"></p>
+        <div class="meter">
+          <div class="track" aria-hidden="true">
+            <div class="cells"><div class="charge"></div></div>
+            <div class="handle"></div>
+          </div>
+          <input id="energy" type="range" min="0" max="100" step="1" value="50"
+                 aria-labelledby="subject" aria-describedby="question meaning" autocomplete="off">
+        </div>
+        <div id="ticks" role="group" aria-label="跳到指定刻度"></div>
+        <div class="result">
+          <div class="scan" aria-hidden="true"></div>
+          <div class="reading" aria-live="polite" aria-atomic="true">
+            <h3><span id="band"></span></h3>
+            <p id="meaning"></p>
+          </div>
+          <span class="signal" aria-hidden="true"></span>
+        </div>
+      </div>
+      <footer>
+        <button type="button" id="prev"><i aria-hidden="true"></i>上一题</button>
+        <a href="questionnaire.md">问卷原文 ↗</a>
+        <button type="button" id="next">下一题<i aria-hidden="true"></i></button>
+      </footer>
     </section>
+    <p id="loading" role="status">正在载入问卷… <a href="questionnaire.md">查看问卷原文 ↗</a></p>
   </main>
-  <template id="item">
-    <details>
-      <summary><span class="num"></span><span><span class="subject"></span><span class="question"></span></span></summary>
-      <div class="inside"><p></p><dl class="scale"></dl></div>
-    </details>
-  </template>
-  <script>
-    // Render the Agent's five Markdown sections as plain text, without an answer form.
-    async function loadQuestions() {
-      const response = await fetch('questionnaire.md', {cache:'no-cache'});
-      if (!response.ok) throw Error('问卷暂未加载');
-      const sections = (await response.text()).split(/^## +/m).filter(part => /^\d+ · /.test(part));
-      if (sections.length !== 5) throw Error('题目数量有误');
-      const list = document.createDocumentFragment();
-      for (const part of sections) {
-        const [head, title, hint, ...levels] = part.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
-        const [num, name] = head.split(' · ');
-        const item = document.querySelector('#item').content.cloneNode(true);
-        item.querySelector('.num').textContent = num;
-        item.querySelector('.subject').textContent = name;
-        item.querySelector('.question').textContent = title.replaceAll('**','');
-        item.querySelector('p').textContent = hint;
-        if (levels.length !== 3) throw Error('请检查评分参考');
-        for (const level of levels) {
-          const [score, description] = level.slice(2).split(' | ');
-          if (!description) throw Error('请检查评分参考');
-          const row = document.createElement('div');
-          const dt = document.createElement('dt');
-          const dd = document.createElement('dd');
-          dt.textContent = score;
-          dd.textContent = description;
-          row.append(dt,dd);
-          item.querySelector('dl').append(row);
-        }
-        item.querySelector('details').open = !list.childElementCount;
-        list.append(item);
-      }
-      document.querySelector('#items').replaceChildren(list);
-    }
-    loadQuestions().catch(error=>console.warn(error.message));
-  </script>
 </body>
 </html>
