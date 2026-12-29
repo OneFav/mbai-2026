@@ -110,10 +110,30 @@
   const full = $('#full');
   const image = $('#original');
   const catalog = window.MBAI_DATA;
+  const avatar = document.createElement('canvas');
+  avatar.id = 'avatar';
+  avatar.setAttribute('aria-hidden','true');
+  const portrait = avatar.getContext('2d');
   let active = 0;
   let renderer;
   let reverse = false;
   let artTransition;
+
+  // The catalog already contains the source pixels for every portrait. Draw in
+  // the same turn as the caption, even when no character PNG has loaded yet.
+  function drawAvatar({grid, palette}) {
+    if (avatar.width !== grid[0].length) avatar.width = grid[0].length;
+    if (avatar.height !== grid.length) avatar.height = grid.length;
+    portrait.clearRect(0, 0, avatar.width, avatar.height);
+    grid.forEach((row,y) => {
+      for (let x=0; x<row.length; x++) {
+        const color = palette[row[x]];
+        if (!color) continue;
+        portrait.fillStyle = color;
+        portrait.fillRect(x, y, 1, 1);
+      }
+    });
+  }
 
   function showCard(index) {
     active = (index+examples.length)%examples.length;
@@ -122,7 +142,7 @@
     deck.style.setProperty('--tone', sample.tone);
     deck.style.setProperty('--wash', sample.wash);
     $('.serial').textContent = sp.no;
-    $('#avatar').src = sp.character.portrait;
+    drawAvatar(sp.sprite);
     $('.identity strong').textContent = sp.id;
     $('.species').textContent = sp.name;
     $('#verdict').textContent = sample.verdict;
@@ -163,9 +183,10 @@
     }
   }
 
-  if (catalog) {
+  if (catalog && portrait) {
     for (const item of examples) steps.append(document.createElement('i'));
     showCard(0);
+    $('#avatar').replaceWith(avatar); // Keep the static first portrait until the canvas is ready.
     $('#preview').hidden = false;
     $('.switcher').hidden = false;
     $('#prev').onclick = () => change(-1);

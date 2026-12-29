@@ -111,3 +111,49 @@ test('the owl has a distinct face in each health band', () => {
   assert.equal(eyes.size,5);
   assert.deepEqual(faces,['dizzy','worried','curious','happy','delighted']);
 });
+
+test('home carousel paints the matching pixels synchronously without any image loads', () => {
+  const data = context.window.MBAI_DATA;
+  const nodes = new Map();
+  const pixels = new Array(48*48);
+  const portrait = {
+    clearRect() { pixels.fill(undefined); },
+    fillRect(x,y,w,h) {
+      for (let j=y; j<y+h; j++) pixels.fill(this.fillStyle, j*48+x, j*48+x+w);
+    }
+  };
+  function element(tag) {
+    return {
+      children:[], style:{setProperty(){}}, classList:{toggle(){}},
+      addEventListener(){}, setAttribute(){}, cloneNode(){return element(tag);},
+      append(child){this.children.push(child);},
+      replaceWith(node){nodes.set(tag,node);},
+      getContext(){return tag === 'canvas' ? portrait : null;},
+      set src(url){assert.fail('Unexpected portrait request: '+url);}
+    };
+  }
+  function select(selector) {
+    if (!nodes.has(selector)) nodes.set(selector,element(selector));
+    return nodes.get(selector);
+  }
+  const document = {querySelector:select,createElement:element,addEventListener(){}};
+  vm.runInNewContext(read('city.js'),{
+    document, window:{MBAI_DATA:data}, location:{protocol:'file:'}, matchMedia:()=>({matches:true})
+  });
+  function check(id) {
+    const {sprite, name, no} = data.species.find(s => s.id === id);
+    assert.equal(select('.identity strong').textContent,id);
+    assert.equal(select('.species').textContent,name);
+    assert.equal(select('.serial').textContent,no);
+    assert.equal(select('#avatar').getContext('2d'),portrait);
+    assert.deepEqual(pixels,Array.from(sprite.grid.join(''),key=>sprite.palette[key]),id);
+  }
+  check('OJBK');
+  // No event loop turn or image decode between clicks, including both wraparounds.
+  for (const id of ['Eyes','KING','Goldfish','ZZZZ','OJBK']) {
+    select('#next').onclick();
+    check(id);
+  }
+  select('#prev').onclick();
+  check('ZZZZ');
+});
