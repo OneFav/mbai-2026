@@ -2,7 +2,7 @@
 
 > 在你的 Agent 眼里，你是哪种人？把提示词发给它，领取你的 MBAI 人格卡和赛博朋克来临前的 AI 判词，另附一封年末来信。
 
-[活动首页](https://onefav.github.io/mbai-2026/) · [活动介绍](https://onefav.github.io/mbai-2026/event.html) · [年末附信示例](https://onefav.github.io/mbai-2026/letter.html) · [Agent 指南](prompt.md) · [给 Agent 的人格问卷](https://onefav.github.io/mbai-2026/questionnaire.html) · [模板与字段](report-template.md)
+[活动首页](https://onefav.github.io/mbai-2026/) · [线下活动介绍](https://onefav.github.io/mbai-2026/event.html) · [年末附信示例](https://onefav.github.io/mbai-2026/letter.html) · [Agent 指南](prompt.md) · [给 Agent 的人格问卷](https://onefav.github.io/mbai-2026/questionnaire.html) · [模板与字段](report-template.md)
 
 ## 写信与拆礼物
 
@@ -35,7 +35,7 @@ Agent 先根据已有的共同记忆写信，写完才切成 3～5 章，标题�
 ```text
 mbai-2026/
 ├── index.html            # MBAI 首页，一键复制短提示词或浏览人格卡与判词示例
-├── event.html            # 中关村学院年度分享活动介绍
+├── event.html            # 线下活动介绍与年度分享主题
 ├── event.css             # 主题和角色卡展示
 ├── city.css              # 赛博城市首页的排版、卡片与动效
 ├── city.js               # 提示词复制、示例切换、完整样卡与动效开关
@@ -67,9 +67,9 @@ mbai-2026/
 
 ## 🚀 3 分钟上线（GitHub Pages）
 
-### 1. 活动介绍与可选的钉钉问卷
+### 1. 线下活动介绍与可选的钉钉问卷
 
-首页的「活动介绍」指向 `event.html`，仅展示两个分享主题。制卡台默认隐藏上传入口。需要开放上传时，打开 `data/species.json`，把你们企业钉钉问卷的填表链接填进：
+首页的「线下活动介绍」指向 `event.html`，仅展示两个分享主题。制卡台默认隐藏上传入口。需要开放上传时，打开 `data/species.json`，把你们企业钉钉问卷的填表链接填进：
 ```json
 "dingtalkFormUrl": "https://你的钉钉问卷链接"
 ```

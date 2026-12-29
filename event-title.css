@@ -1,0 +1,26 @@
+/* One loop across the title. The two halves match at the seam. */
+.event-title {
+  --spectrum: #5cfaff, #a5aeff 9%, #ff8fef 18%, #ffad83 27%, #ffed73 34%, #62ffb5 43%, #5cfaff 50%;
+  display: inline-block;
+  white-space: nowrap;
+  font-weight: 900;
+  line-height: 1.4;
+  color: #6afaff;
+  text-shadow: none;
+}
+@supports ((background-clip:text) or (-webkit-background-clip:text)) {
+  @media (forced-colors:none) {
+    .event-title {
+      background: repeating-linear-gradient(90deg, var(--spectrum)) 0 50% / 200% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 7px #a687ff69);
+      animation: event-spectrum 4.4s linear infinite;
+    }
+  }
+}
+@keyframes event-spectrum { to { background-position: -200% 50% } }
+@media (prefers-reduced-motion:reduce) {
+  body:not(.moving) .event-title { animation: none }
+}

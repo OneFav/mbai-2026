@@ -94,6 +94,13 @@
       padding: 6px 10px;
     }
 
+    @media (max-width:440px) {
+      .topbar { flex-wrap:wrap; gap:8px; }
+      .nav-links { margin-left:auto; gap:6px; }
+      .nav-links .px-btn { padding:6px; white-space:nowrap; }
+      .brand { font-size:13px; letter-spacing:0; }
+    }
+
     .stage {
       width: 100%;
       max-width: 520px;
@@ -237,13 +244,14 @@
     }
     .toast.show { display: block; }
   </style>
+  <link rel="stylesheet" href="event-title.css?v=1">
 </head>
 <body>
   <div class="topbar">
     <a class="brand" href="index.html">◀ MBAI · 2026</a>
     <div class="nav-links">
       <button class="px-btn small" id="btnPasteJson">📋 粘贴 JSON</button>
-      <a class="px-btn small" href="event.html">活动介绍 ↗</a>
+      <a class="px-btn small" href="event.html"><span class="event-title">线下活动介绍 ↗</span></a>
     </div>
   </div>
 
