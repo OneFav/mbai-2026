@@ -58,7 +58,8 @@ test('each slider covers all 101 values and all five descriptions', () => {
     const colors = ['#ff5264','#ff754a','#ffac3f','#adf461','#41f49a'];
     if (reverse) colors.reverse();
     for (let i=0;i<=100;i++) {
-      const {band,color} = ui.previewBand(key,i);
+      const {band,health,color} = context.mbaiEnergy(context.window.MBAI_DATA.layout.energy,key,i);
+      assert.equal(health,reverse ? 4-band : band);
       const level = levels[band];
       assert.ok(Math.abs(level.score-i) <= 12);
       assert.equal(color,colors[band]);
@@ -67,4 +68,46 @@ test('each slider covers all 101 values and all five descriptions', () => {
     }
     assert.equal(labels.size,5);
   }
+});
+
+test('card markers follow the exact score and unrated cards stay empty', () => {
+  const rules = context.window.MBAI_DATA.layout.energy;
+  const fills = [];
+  const ctx = {fillRect(x,y,w,h) { fills.push({x,y,w,h,color:this.fillStyle}); }};
+  for (const key of keys) {
+    for (let v=0;v<=100;v++) {
+      fills.length = 0;
+      const {color} = context.mbaiEnergy(rules,key,v);
+      context.drawMBAIEnergy(ctx,514,v,color);
+      const marker = fills.find(r => r.color === '#ffffff');
+      assert.equal(marker.x + marker.w/2,326 + Math.round(423 * v / 100));
+      const cells = fills.filter(r => r.color === color && r.h === 20);
+      assert.equal(cells.length,Math.ceil(v / 4));
+      assert.ok(cells.every(r => r.x+r.w <= marker.x+marker.w/2));
+    }
+  }
+  fills.length = 0;
+  context.drawMBAIEnergy(ctx,514,undefined,null);
+  assert.ok(!fills.some(r => r.color === '#ffffff' || rules.palette.includes(r.color)));
+});
+
+test('the owl has a distinct face in each health band', () => {
+  const ui = {};
+  vm.runInNewContext(read('questionnaire.js'),ui);
+  const owl = context.window.MBAI_DATA.species.find(sp => sp.id === 'Eyes').sprite;
+  const eyes = new Set();
+  const faces = [];
+  for (let h=0; h<5; h++) {
+    const iris = {};
+    const ctx = {clearRect(){},fillRect(x,y,w) {
+      if (y<15 || y>25) return;
+      for (let i=x; i<x+w; i++) if (i>=10 && i<=18) iris[i+','+y]=this.fillStyle;
+    }};
+    const canvas = {dataset:{},getContext(){return ctx;}};
+    ui.drawOwl(canvas,owl,h);
+    eyes.add(JSON.stringify(iris));
+    faces.push(canvas.dataset.mood);
+  }
+  assert.equal(eyes.size,5);
+  assert.deepEqual(faces,['dizzy','worried','curious','happy','delighted']);
 });

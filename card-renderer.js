@@ -15,6 +15,44 @@ function requireMBAIStats(payload) {
   return scores;
 }
 
+// The questionnaire uses the raw band for its text, health for the owl and colour.
+// Keep the score itself unchanged, including on inverse scales.
+function mbaiEnergy(rules, key, value) {
+  const band = Math.round(value / 25);
+  const health = rules.reverse.includes(key) ? 4 - band : band;
+  return {band, health, color:rules.palette[health]};
+}
+
+// Same 25 cells as the questionnaire. A partial cell and marker show single points.
+// Mirror the pixel coordinates in render_card.py for the standalone PNG export.
+function drawMBAIEnergy(ctx, y, value, color) {
+  function rect(x, top, w, h, fill) {
+    ctx.fillStyle = fill;
+    ctx.fillRect(x, top, w, h);
+  }
+  const start = 326, width = 423;
+  const filled = color ? Math.round(width * value / 100) : 0;
+  rect(start-4, y-14, width+8, 28, '#455587');
+  rect(start-3, y-13, width+6, 26, '#060b21');
+  for (let i=0; i<25; i++) {
+    const x = start + i*17;
+    const w = Math.min(15, filled - i*17);
+    rect(x, y-10, 15, 20, '#242d50');
+    rect(x, y-10, 15, 3, '#384365');
+    if (w<=0) continue;
+    rect(x, y-10, w, 20, color);
+    rect(x, y-10, w, 2, '#ffffff99');
+    rect(x, y-1, w, 8, '#120b2c1c');
+    rect(x, y+7, w, 3, '#05052142');
+  }
+  if (!color) return; // No handle or filled cells on an unrated sample.
+  const tip = start + filled;
+  rect(tip-6, y-16, 12, 32, '#09112b');
+  rect(tip-5, y-15, 10, 30, color);
+  rect(tip-3, y-13, 6, 24, '#ffffff');
+  rect(tip-1, y-6, 2, 11, '#182246');
+}
+
 async function createMBAICardRenderer(DATA) {
   // Decode once before either canvas is painted, including the first PNG export.
   const mark = DATA.layout.zbar;
@@ -352,19 +390,13 @@ async function createMBAICardRenderer(DATA) {
     const rows = [['moon','Scaling 躺平度','scaling'],['chip','碳基显存健康','memory'],
       ['alien','甲方抽象指数','abstract'],['heart','碳硅亲密浓度','intimacy'],['bolt','奇点存活概率','survival']];
     rows.forEach(([key,label,id],i)=>{
-      const y=514+i*37, color=i%2?t.accent:t.border;
-      const val=stats?.[id];
-      icon(ctx,key,53,y-16,3,color);
+      const y = 514+i*37;
+      const val = stats?.[id];
+      const color = stats && mbaiEnergy(DATA.layout.energy, id, val).color;
+      icon(ctx,key,53,y-16,3,color || t.border);
       text(ctx,label,104,y,212,32,t.text);
-      for (let b=0;b<10;b++) {
-        const lit=stats && b<Math.round(val/10), bx=323+43*b;
-        ctx.fillStyle=lit?color:t.bgAlt;
-        ctx.fillRect(bx,y-12,36,24);
-        ctx.fillStyle=lit?'#ffffff48':'#ffffff10';
-        ctx.fillRect(bx,y-12,36,lit?4:24);
-        if(lit){ctx.fillStyle='#18091f38';ctx.fillRect(bx,y+8,36,4);}
-      }
-      text(ctx,stats ? val+'%' : '待评分',848,y,98,stats ? 31 : 25,t.borderLight,'right',900);
+      drawMBAIEnergy(ctx,y,val,color);
+      text(ctx,stats ? val+'%' : '待评分',848,y,91,stats ? 31 : 25,color || t.borderLight,'right',900);
     });
     if (!stats) text(ctx,'※ 公开样卡  ·  五项分数由你的 Agent 根据真实互动填写',54,699,790,21,t.borderLight);
     else if (payload.survivalNote) text(ctx,'※ 奇点注记  '+payload.survivalNote,54,699,790,21,t.borderLight);

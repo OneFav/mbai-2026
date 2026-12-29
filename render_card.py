@@ -245,6 +245,37 @@ def load_custom_art(art_spec: str, base_dir: Path):
 STAT_KEYS = ("scaling", "memory", "abstract", "intimacy", "survival")
 
 
+def energy_color(rules, key, value):
+    # Match Math.round(value / 25) for all integer scores.
+    band = (value + 12) // 25
+    health = 4 - band if key in rules["reverse"] else band
+    return rules["palette"][health]
+
+
+def draw_energy(rect, y, value, color):
+    """Pixel geometry shared with drawMBAIEnergy in card-renderer.js."""
+    start, width = 326, 423
+    filled = (width * value + 50) // 100
+    rect(start-4, y-14, width+8, 28, "#455587")
+    rect(start-3, y-13, width+6, 26, "#060b21")
+    for i in range(25):
+        x = start + i*17
+        w = min(15, filled - i*17)
+        rect(x, y-10, 15, 20, "#242d50")
+        rect(x, y-10, 15, 3, "#384365")
+        if w <= 0:
+            continue
+        rect(x, y-10, w, 20, color)
+        rect(x, y-10, w, 2, (255, 255, 255, 153))
+        rect(x, y-1, w, 8, (18, 11, 44, 28))
+        rect(x, y+7, w, 3, (5, 5, 33, 66))
+    tip = start + filled
+    rect(tip-6, y-16, 12, 32, "#09112b")
+    rect(tip-5, y-15, 10, 30, color)
+    rect(tip-3, y-13, 6, 24, "#ffffff")
+    rect(tip-1, y-6, 2, 11, "#182246")
+
+
 def require_stats(payload):
     """Accept complete, independently supplied scores only. Never repair a missing score."""
     stats = payload.get("stats") if isinstance(payload, dict) else None
@@ -395,18 +426,12 @@ def render_front(data: dict, payload: dict, base_dir: Path, cjk_path, mono_path,
             ("bolt","奇点存活概率","survival")]
     for i,(symbol, name, key) in enumerate(rows):
         y = 514+i*37
-        tone = accent if i%2 else border
         val = stats[key]
+        tone = energy_color(art["energy"], key, val)
         icon(symbol, 53, y-16, 3, tone)
         label(104, y, name, 32, 212, heavy=True)
-        for b in range(10):
-            on = b < (val+5)//10
-            x = 323+b*43
-            rect(x,y-12,36,24,tone if on else theme["bgAlt"])
-            rect(x,y-12,36,4 if on else 24,(255,255,255,72 if on else 16))
-            if on:
-                rect(x,y+8,36,4,(24,9,31,56))
-        label(848,y,f"{val}%",31,90,pale,"right",True)
+        draw_energy(rect, y, val, tone)
+        label(848,y,f"{val}%",31,91,tone,"right",True)
     if payload.get("survivalNote"):
         label(54,699,"※ 奇点注记  "+payload["survivalNote"],21,790,pale)
     late = str(payload.get("lateNight") or "").strip()

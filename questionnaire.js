@@ -2,7 +2,6 @@
 
 // Five reference points describe a continuous 0–100 preview, not selectable answers.
 const axes = ['scaling', 'memory', 'abstract', 'intimacy', 'survival'];
-const palette = ['#ff5264', '#ff754a', '#ffac3f', '#adf461', '#41f49a'];
 
 function parseQuestions(text) {
   const sections = text.split(/^## +/m).filter(part => /^\d+ · /.test(part));
@@ -20,15 +19,68 @@ function parseQuestions(text) {
   });
 }
 
-function previewBand(key, value) {
-  const band = Math.round(value / 25);
-  // More delegation or more ambiguous instructions run in the opposite direction.
-  const reverse = key === 'scaling' || key === 'abstract';
-  return {band, color:palette[reverse ? 4 - band : band]};
+// Draw on the character's native grid so the little LEDs stay crisp on mobile.
+// The mood is the health of the current trait, never an aggregate of the scores.
+const moods = ['dizzy', 'worried', 'curious', 'happy', 'delighted'];
+
+function drawOwl(canvas, sprite, health) {
+  const ctx = canvas.getContext('2d');
+  const ink = sprite.palette.A;
+  canvas.dataset.mood = moods[health];
+  ctx.clearRect(0, 0, 48, 48);
+  function pixels(rows, left, top, colors) {
+    rows.forEach((row, y) => {
+      for (let x=0; x<row.length; x++) {
+        const color = colors[row[x]];
+        if (!color) continue;
+        ctx.fillStyle = color;
+        ctx.fillRect(left+x, top+y, 1, 1);
+      }
+    });
+  }
+  pixels(sprite.grid, 0, 0, sprite.palette);
+  if (health === 2) return; // Eyes' original inquisitive expression.
+  const led = {w:'#fff9e9', r:'#ff5169', p:'#ff85b1', c:'#65efff', g:'#86ffc4', y:'#ffe053'};
+  for (const cx of [14, 33]) {
+    const right = cx > 24;
+    ctx.fillStyle = ink;
+    // Clear the inside of the lenses, keeping the two-tone metal rims.
+    [5,7,9,9,9,9,9,9,9,7,5].forEach((w, i) => {
+      ctx.fillRect(cx - (w-1)/2, 15+i, w, 1);
+    });
+    if (health === 0) {
+      pixels(['rw...wr','rww.wwr','.rwwwr.','..rwr..','.rwwwr.','rww.wwr','rw...wr'], cx-3, 17, led);
+    } else if (health === 1) {
+      const brow = ['.....ww','...wwww','.wwww..','www....'];
+      pixels(right ? brow.map(row => [...row].reverse().join('')) : brow, cx-3, 16, led);
+      pixels(['.ww.','cccc','cccc','.cc.'], cx-2, 20, led);
+    } else if (health === 3) {
+      pixels(['...www...','..wwwww..','.www.www.','www...www','gg.....gg'], cx-4, 17, led);
+    } else {
+      pixels(['.ppp.ppp.','pwwpppwwp','pwpppppwp','ppppppppp','.ppppppp.','..rpppr..','...rpr...','....r....'], cx-4, 16, led);
+    }
+    if (health >= 3) pixels(['pp.pp','rr.rr'], right ? 34 : 9, 28, led);
+  }
+  if (health === 0) {
+    const bolt = ['...yy','..yy.','.yy..','yyyyy','..yy.','.yy..','.y...'];
+    pixels(bolt, 0, 7, led);
+    pixels(bolt, 43, 11, led);
+    pixels(['rrr','rrr','rrr','...','rrr'], 23, 0, led);
+  } else if (health === 1) {
+    pixels(['..c..','..c..','.ccc.','.cwc.','ccwwc','ccccc','.ccc.'], 42, 8, led);
+  } else if (health === 4) {
+    const star = ['...g...','...g...','..gwg..','ggwwwgg','..gwg..','...g...','...g...'];
+    pixels(star, 10, 0, led);
+    pixels(star, 41, 29, led);
+    pixels(['.y.','ywy','.y.'], 33, 3, led);
+    pixels(['.y.','ywy','.y.'], 0, 24, led);
+  }
 }
 
 function enablePreview(questions) {
   const $ = selector => document.querySelector(selector);
+  const {layout, species} = window.MBAI_DATA;
+  const owl = species.find(sp => sp.id === 'Eyes').sprite;
   const range = $('#energy');
   const root = document.documentElement;
   const tabs = [...document.querySelectorAll('.metrics button')];
@@ -72,7 +124,7 @@ function enablePreview(questions) {
 
   function setEnergy(value, animate=true) {
     const q = questions[selected];
-    const {band, color} = previewBand(q.key, value);
+    const {band, health, color} = mbaiEnergy(layout.energy, q.key, value);
     const level = q.levels[band];
     positions[selected] = value;
     if (range.valueAsNumber !== value) range.valueAsNumber = value;
@@ -82,6 +134,7 @@ function enablePreview(questions) {
     if (band === lastBand) return;
     lastBand = band;
     root.style.setProperty('--energy',color);
+    drawOwl($('.owl'), owl, health);
     $('#band').textContent = level.label;
     $('#meaning').textContent = level.text;
     ticks.forEach((button, i) => button.classList.toggle('near', i === band));

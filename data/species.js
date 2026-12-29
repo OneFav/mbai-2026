@@ -2420,6 +2420,19 @@ window.MBAI_DATA = {
     }
   ],
   "layout": {
+    "energy": {
+      "palette": [
+        "#ff5264",
+        "#ff754a",
+        "#ffac3f",
+        "#adf461",
+        "#41f49a"
+      ],
+      "reverse": [
+        "scaling",
+        "abstract"
+      ]
+    },
     "type": {
       "0": [
         14,

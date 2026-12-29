@@ -137,6 +137,7 @@
       margin-bottom: 14px;
     }
     .actions .full { grid-column: 1 / -1; }
+    .actions a[download]:not([href]) { opacity: .5; pointer-events: none; }
 
     .upload-tip {
       width: 100%;
@@ -273,10 +274,10 @@
   </div>
 
   <div class="actions">
-    <button class="px-btn primary full" id="btnDownloadFront">💾 导出卡面 PNG（上传钉钉问卷）</button>
+    <a class="px-btn primary full" id="btnDownloadFront" download>💾 导出卡面 PNG（上传钉钉问卷）</a>
     <button class="px-btn" id="btnFlip">🔄 翻转看卡背</button>
     <button class="px-btn" id="btnUploadArt" title="优先使用 18:7 横幅，角色在右侧，也可上传方形立绘">🎨 换专属场景</button>
-    <button class="px-btn full" id="btnDownloadBack">📥 导出卡背 PNG</button>
+    <a class="px-btn full" id="btnDownloadBack" download>📥 导出卡背 PNG</a>
     <a class="px-btn green full" id="btnDingtalk" href="#" target="_blank" style="display:none;">📤 前往企业钉钉问卷上传卡面</a>
     <input type="file" id="artFileInput" accept="image/*" style="display:none;" />
   </div>
@@ -298,7 +299,7 @@
   <div class="modal-mask" id="jsonModal">
     <div class="modal">
       <h3>📋 粘贴 AI 输出的 MBAI JSON</h3>
-      <p>粘贴 Agent 生成的制卡 JSON。请让它先完成<a style="color:var(--accent)" href="questionnaire.html?v=2" target="_blank" rel="noopener">人格问卷</a>，在 stats 中填齐五项分数。</p>
+      <p>粘贴 Agent 生成的制卡 JSON。请让它先完成<a style="color:var(--accent)" href="questionnaire.html?v=3" target="_blank" rel="noopener">人格问卷</a>，在 stats 中填齐五项分数。</p>
       <p id="validation" role="alert" style="color:var(--pink)" hidden></p>
       <textarea id="jsonInput" class="px-textarea" placeholder='{"nickname":"碳基打工人","speciesId":"KING",...}'></textarea>
       <div class="modal-actions">
@@ -310,9 +311,9 @@
 
   <div class="toast" id="toast">已保存 PNG 卡面！</div>
 
-  <script src="data/species.js?v=6"></script>
+  <script src="data/species.js?v=7"></script>
   <script src="card-fields.js"></script>
-  <script src="card-renderer.js?v=6"></script>
+  <script src="card-renderer.js?v=7"></script>
   <script>
     (function () {
       let DATA = window.__MBAI_INLINE_DATA__ || window.MBAI_DATA || null;
@@ -436,6 +437,13 @@
         const paint = payload[sample] ? renderSampleFront : renderFront;
         paint(front.getContext('2d'),sp,payload,art,frame);
         renderBack(back.getContext('2d'),sp,payload,frame);
+        // Keep native save links in sync with each repaint, including custom art.
+        const safeId = sp.id.replace(/[^a-zA-Z0-9._-]+/g, '_');
+        for (const [id, canvas, suffix] of [['btnDownloadFront',front,''], ['btnDownloadBack',back,'_BACK']]) {
+          const link = document.getElementById(id);
+          link.download = `MBAI_2026_${safeId}${suffix}.png`;
+          link.href = canvas.toDataURL('image/png');
+        }
         currentPayload=payload;
         document.getElementById('loadError').hidden=true;
         document.querySelector('.stage').style.display='';
@@ -455,18 +463,6 @@
         return true;
       }
 
-
-      function downloadCanvas(canvasId, suffix) {
-        const canvas = document.getElementById(canvasId);
-        const sp = findSpecies(currentPayload.speciesId);
-        const safeId = sp.id.replace(/[^a-zA-Z0-9._-]+/g, '_');
-        const link = document.createElement('a');
-        link.download = `MBAI_2026_${safeId}${suffix}.png`;
-        link.href = canvas.toDataURL('image/png');
-        link.click();
-        showToast(`已导出 MBAI_2026_${safeId}${suffix}.png`);
-      }
-
       function populateSelect() {
         const sel = document.getElementById('speciesSelect');
         sel.innerHTML = '';
@@ -483,7 +479,7 @@
         // Try fresh JSON if over HTTP, fallback gracefully to species.js
         if (window.location.protocol.startsWith('http') && !window.__MBAI_INLINE_DATA__) {
           try {
-            const resp = await fetch('data/species.json?v=6');
+            const resp = await fetch('data/species.json?v=7');
             if (resp.ok) DATA = await resp.json();
           } catch (_) {}
         }
@@ -518,8 +514,6 @@
           document.getElementById('flipper').classList.toggle('is-back', isBack);
           btnFlip.textContent = isBack ? '🔄 翻回卡面正面' : '🔄 翻转看卡背';
         });
-        document.getElementById('btnDownloadFront').addEventListener('click', () => downloadCanvas('frontCanvas', ''));
-        document.getElementById('btnDownloadBack').addEventListener('click', () => downloadCanvas('backCanvas', '_BACK'));
 
         const artInput = document.getElementById('artFileInput');
         document.getElementById('btnUploadArt').addEventListener('click', () => artInput.click());

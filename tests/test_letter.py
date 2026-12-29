@@ -123,6 +123,36 @@ class LetterTest(unittest.TestCase):
             changed = [i for i, pair in enumerate(zip(baseline, rows(p))) if pair[0] != pair[1]]
             self.assertEqual(changed, [index], key)
 
+    def test_energy_colors_and_png(self):
+        rules = DATA["layout"]["energy"]
+        palette = ["#ff5264", "#ff754a", "#ffac3f", "#adf461", "#41f49a"]
+        for key in renderer.STAT_KEYS:
+            colors = palette[::-1] if key in ("scaling", "abstract") else palette
+            for score in range(101):
+                self.assertEqual(renderer.energy_color(rules, key, score), colors[round(score/25)])
+        cjk = renderer.find_cjk_font()
+        if not cjk:
+            self.skipTest("The PNG exporter needs a CJK font")
+        # Each band, including a high score on an inverse scale. No rounding to whole cells.
+        p = payload()
+        p["stats"] = dict(zip(renderer.STAT_KEYS, (93, 28, 47, 74, 89)))
+        card = renderer.render_front(DATA, p, ROOT, cjk, renderer.find_mono_font())
+        raw = io.BytesIO()
+        card.save(raw, "PNG")
+        html = renderer.render_report(renderer.prepare_letter(p, DATA), TEMPLATE, raw.getvalue())
+        png = base64.b64decode(extract(html)["frontPng"].split(",")[1])
+        self.assertEqual(png, raw.getvalue())
+        with Image.open(io.BytesIO(png)) as front:
+            self.assertEqual(front.size, (900, 1200))
+            for i, score in enumerate(p["stats"].values()):
+                y = 514 + 37*i
+                tip = 326 + (423*score + 50)//100
+                color = renderer.hex_to_rgba(palette[i])[:3]
+                self.assertEqual(front.getpixel((330, y-5)), color)
+                self.assertEqual(front.getpixel((tip, y-10)), (255,255,255))
+                self.assertEqual(front.getpixel((tip, y+14)), color)
+                self.assertEqual(front.getpixel((747, y-4)), (36,45,80))
+
     def test_zbar_footer(self):
         mark = DATA["layout"]["zbar"]
         png = (ROOT / "assets/zbar-white.png").read_bytes()

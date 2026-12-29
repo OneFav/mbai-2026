@@ -3,7 +3,7 @@
   color-scheme:dark;
   --ink:#f3f6ff; --cyan:#65f5ff; --gold:#ffe249; --muted:#c6d2f6;
   --mono:"SF Mono",Menlo,Consolas,monospace;
-  --energy:#ffad44; --power:50%;
+  --energy:#ffac3f; --power:50%;
   --glow:color-mix(in srgb,var(--energy) 32%,transparent);
   --wash:color-mix(in srgb,var(--energy) 10%,transparent);
 }
@@ -41,6 +41,21 @@ h1 {font-weight:850;font-size:clamp(34px,4.15vw,55px);margin:19px 0 14px;line-he
 .base:before {content:"";position:absolute;bottom:50%;width:100%;height:550%;background:linear-gradient(transparent,var(--glow));clip-path:polygon(18% 0,82% 0,98% 100%,2% 100%)}
 .sprite {inset:6% 10% 14%;animation:hover-owl 3.5s ease-in-out infinite}
 .owl {width:100%;height:100%;image-rendering:pixelated;filter:drop-shadow(0 7px 0 #06072270) drop-shadow(0 0 12px var(--glow))}
+/* Keep the expression and gesture together as the slider changes bands. */
+.owl:not([data-mood]) {background:url("assets/characters/11-eyes.png") center/contain no-repeat}
+.owl[data-mood=dizzy] {animation:wobble 3s ease-in-out infinite}
+.owl[data-mood=worried] {transform:translateY(5%) rotate(-6deg)}
+.owl[data-mood=curious] {animation:listen 5s ease-in-out infinite}
+.owl[data-mood=happy] {animation:nod 2.6s ease-in-out infinite}
+.owl[data-mood=delighted] {animation:hop 1.9s ease-in-out infinite}
+@keyframes wobble {
+  0%,26%,100% {transform:translateY(9%) rotate(8deg)}
+  6%,18% {transform:translate(-2%,9%) rotate(4deg)}
+  12% {transform:translate(2%,9%) rotate(10deg)}
+}
+@keyframes listen {0%,64%,100% {transform:none} 74%,86% {transform:rotate(7deg)}}
+@keyframes nod {0%,34%,100% {transform:none} 15% {transform:translateY(3%) rotate(-4deg)}}
+@keyframes hop {0%,45%,100% {transform:none} 18% {transform:translateY(-9%) rotate(5deg)} 33% {transform:translateY(2%) rotate(-3deg)}}
 .beam {top:10%;left:8%;width:84%;height:2px;background:linear-gradient(90deg,transparent,var(--energy),white,var(--energy),transparent);opacity:0;box-shadow:0 3px 13px var(--energy)}
 /* Question console */
 .console {min-width:0;background:linear-gradient(145deg,#10183bf7,#080d27fa);border:1px solid #546091;box-shadow:0 7px #06071c,0 18px 50px #02051f99;position:relative}
