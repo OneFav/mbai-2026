@@ -17,15 +17,21 @@ header {width:min(86vw,1210px);margin:auto;display:flex;align-items:center;justi
 header img {width:73px;height:auto}
 header i {width:12px;height:12px;border-left:3px solid var(--cyan);border-bottom:3px solid var(--cyan);transform:rotate(45deg)}
 header a:hover {color:var(--cyan)}
-main {width:min(82vw,1100px);margin:auto;padding:clamp(22px,6svh,90px) 0 38px}
-.hero {display:grid;grid-template-columns:52% 48%;align-items:center;margin:0 3% clamp(40px,6svh,80px);text-shadow:0 3px 5px #07061c}
-.eyebrow,.ticket,.index {display:flex;align-items:center;gap:13px}
+main {width:min(82vw,1100px);margin:auto;padding:clamp(17px,3.5svh,74px) 0 24px}
+.hero {display:grid;grid-template-columns:52% 48%;align-items:center;margin:0 3% clamp(28px,4.8svh,72px);text-shadow:0 3px 5px #07061c}
+.eyebrow,.ticket,.index,time,.actions {display:flex;align-items:center;gap:13px}
 .eyebrow img {width:clamp(95px,9vw,130px);height:auto}
 .eyebrow span {border-left:2px solid #7776a3;padding-left:15px;font-size:clamp(22px,2.1vw,32px);letter-spacing:.07em}
 h1 {margin:20px 0 14px;font-size:clamp(42px,5vw,68px);line-height:1.17;font-weight:900;white-space:nowrap}
 h1 strong {font:900 1.1em/1 var(--mono);letter-spacing:-.07em;color:var(--yellow);text-shadow:3px 4px #cd386c}
 .intro>p {font-size:clamp(17px,1.6vw,22px);font-weight:550;line-height:1.65;color:#e3eaff}
-.intro .ticket {gap:9px;color:var(--yellow);margin-top:18px;font-size:clamp(14px,1.25vw,17px);font-weight:700}
+.sr-only {position:absolute;overflow:hidden;width:1px;height:1px;clip-path:inset(50%);white-space:nowrap}
+time {margin-top:18px;gap:.5em;font-size:clamp(18px,1.65vw,24px);font-weight:750;white-space:nowrap}
+time svg {width:1.05em;height:1.05em;color:var(--cyan);shape-rendering:crispEdges}
+.weekday {color:#c4cdee;font-size:.85em;font-weight:600}
+time b {color:var(--cyan);font:900 1.2em/1.25 var(--mono);letter-spacing:-.03em}
+.actions {margin-top:20px;gap:clamp(14px,1.65vw,24px);flex-wrap:wrap}
+.ticket {gap:7px;color:var(--yellow);font-size:clamp(14px,1.25vw,17px);font-weight:700}
 .ticket svg {width:1.45em;height:1.1em}
 .display {position:relative;isolation:isolate;width:min(86%,max(280px,48svh),395px);aspect-ratio:1.62;justify-self:center}
 .display::before {
@@ -73,10 +79,14 @@ article::after {right:-2px;bottom:-2px;border-bottom:3px solid;border-right:3px 
 .index svg {width:29px;height:26px;shape-rendering:crispEdges}
 h2 {font-size:clamp(21px,1.88vw,27px);line-height:1.4;margin:16px 0 9px;font-weight:800;text-wrap:balance}
 article p {font-size:clamp(16px,1.25vw,18px);line-height:1.8;color:#c7d3f2;text-wrap:pretty}
-footer {margin-top:clamp(26px,4.5svh,58px);text-align:center}
-footer a {background:var(--yellow);color:#10102b;font-weight:850;font-size:17px;padding:12px 28px 16px;box-shadow:inset 0 3px #fff6aa,inset 0 -5px #db8825;clip-path:polygon(0 9px,9px 9px,9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) calc(100% - 9px),calc(100% - 9px) 100%,0 100%)}
+footer {margin-top:clamp(16px,3svh,45px);text-align:center}
+footer a {color:#ebf2ff;font-size:16px;text-shadow:0 2px 4px #040528}
+footer span,footer a:hover {color:var(--cyan)}
+.signup {background:var(--yellow);color:#10102b;font-weight:850;font-size:clamp(18px,1.5vw,22px);padding:12px 28px 16px;text-shadow:none;box-shadow:inset 0 3px #fff6aa,inset 0 -5px #db8825;clip-path:polygon(0 9px,9px 9px,9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) calc(100% - 9px),calc(100% - 9px) 100%,0 100%)}
 footer span {font:900 22px var(--mono)}
-footer a:hover,footer a:focus-visible {background:#fff6af}
+.signup svg {width:1em;height:1em;shape-rendering:crispEdges}
+.signup:hover,.signup:focus-visible {background:#fff6af}
+.signup:focus-visible {box-shadow:inset 0 0 0 4px var(--cyan)}
 @media (hover:hover) {
   .display:hover .king {transform:translate(-88%,-2%) rotate(-22deg)}
   .display:hover .eyes {transform:translate(88%,-2%) rotate(22deg)}
@@ -97,12 +107,15 @@ footer a:hover,footer a:focus-visible {background:#fff6af}
   header img {width:58px}
   main {padding-top:18px}
   .hero {display:flex;flex-direction:column;text-align:center;gap:32px;margin-bottom:34px}
-  .eyebrow,.ticket {justify-content:center}
+  .eyebrow,time,.actions {justify-content:center}
   .eyebrow img {width:81px}
   .eyebrow span {font-size:clamp(19px,5.55vw,25px)}
   h1 {font-size:clamp(36px,10.4vw,50px);margin:13px 0 9px}
   .intro>p {font-size:16px;line-height:1.55}
-  .intro .ticket {font-size:14px;margin-top:10px;gap:5px}
+  time {margin-top:14px;font-size:clamp(16px,4.7vw,20px)}
+  .actions {margin-top:15px;gap:clamp(10px,4vw,20px)}
+  .signup {padding:10px 18px 14px;font-size:17px;gap:8px}
+  .ticket {font-size:clamp(13px,3.7vw,15px);gap:5px}
   .display {width:min(62vw,270px)}
   .collect {font-size:clamp(8px,2.12vw,10px);border-width:2px;box-shadow:inset 0 0 0 2px #050625,inset 0 0 0 3px var(--light),0 4px 10px #050526}
   .collect strong {text-shadow:1px 1px var(--edge)}
