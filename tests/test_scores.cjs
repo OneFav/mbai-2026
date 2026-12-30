@@ -167,9 +167,9 @@ function homeCarousel(reducedMotion) {
 
 test('home carousel paints the matching pixels synchronously without any image loads', () => {
   const {select,check,effects} = homeCarousel(true);
-  check('OJBK');
+  check('OKKK');
   // No event loop turn or image decode between clicks, including both wraparounds.
-  for (const id of ['Eyes','KING','Goldfish','ZZZZ','OJBK']) {
+  for (const id of ['Eyes','KING','Goldfish','ZZZZ','OKKK']) {
     select('#next').onclick();
     check(id);
   }
@@ -185,7 +185,7 @@ test('changing direction interrupts the previous scan and turning motion off can
   check('Eyes');
   assert.match(effects.get('.card-sweep')[0].transform,/scaleX\(1\)/);
   select('#prev').onclick();
-  check('OJBK');
+  check('OKKK');
   assert.match(effects.get('.card-sweep')[0].transform,/scaleX\(-1\)/);
   select('#motion').onclick();
   assert.equal(effects.size,0);

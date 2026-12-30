@@ -1130,7 +1130,7 @@ window.MBAI_DATA = {
       "verdict": "我们已经把第一性原理聊透了。现在就差你告诉我，文件放在哪儿。",
       "pair": {
         "type": "绝配",
-        "targetId": "OJBK",
+        "targetId": "OKKK",
         "targetName": "无所谓人",
         "desc": "一个在三万英尺高空只谈本质，一个在地面闭眼 Accept All"
       },
@@ -1661,7 +1661,7 @@ window.MBAI_DATA = {
       }
     },
     {
-      "id": "OJBK",
+      "id": "OKKK",
       "no": "NO.14",
       "name": "无所谓人",
       "camp": "2026 赛博生活与工位生态派",
@@ -1758,7 +1758,7 @@ window.MBAI_DATA = {
           "橘色头顶，奶白火焰形鼻梁连到肚皮与白手套",
           "粉耳心、珊瑚红颊斑，薄荷绿项圈挂金色对勾牌"
         ],
-        "portrait": "assets/characters/14-ojbk.png"
+        "portrait": "assets/characters/14-okkk.png"
       }
     },
     {

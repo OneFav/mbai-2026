@@ -74,7 +74,7 @@
   // Fictional public examples. No account, user data or random assignment.
   const examples = [
     {
-      id:'OJBK', tone:'#56f6ff', wash:'#226fc4',
+      id:'OKKK', tone:'#56f6ff', wash:'#226fc4',
       verdict:'我改了三百行代码，你只读了「全部接受」四个字。'
     },
     {

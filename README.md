@@ -22,7 +22,7 @@ Agent 先根据已有的共同记忆写信，写完才切成 3～5 章，标题�
 
 ## 官方角色与专属场景
 
-[全员图鉴](assets/roster.png) · [20 张透明立绘和特征标注](characters.md) · [OJBK 正反面预览](https://onefav.github.io/mbai-2026/card.html?demo=OJBK&stamp=1)
+[全员图鉴](assets/roster.png) · [20 张透明立绘和特征标注](characters.md) · [OKKK 正反面预览](https://onefav.github.io/mbai-2026/card.html?demo=OKKK&stamp=1)
 
 - **角色身份固定**。每个物种有独立的轮廓、色块和配饰。`data/species.json` 里的 `character` 记录名称、三条特征与 PNG 相对路径。`sprite` 保存同一份 48×48 可编辑像素稿，点号为透明，其他字符按 `palette` 着色。标准 PNG 按整数倍放大至 768×768。
 - **场景由用户的 Agent 创作**。依照 `prompt.md` 选择一个真实互动，为角色重绘动作、表情和环境。使用 18∶7 无字横幅，左半留给大标题，主角放在右侧。Python 用 `--art scene.png`，网页支持本地 `customArt` 图像数据或「换专属场景」。仍兼容旧版方形图。没有新场景时使用标准立绘。

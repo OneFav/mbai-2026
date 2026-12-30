@@ -59,7 +59,7 @@ time b {color:var(--cyan);font:900 1.2em/1.25 var(--mono);letter-spacing:-.03em}
 .collect strong {display:block;text-align:center;letter-spacing:.04em;font-size:1.33em;color:#fff5dc;text-shadow:2px 2px var(--edge)}
 .king {--edge:#ffe36a;--light:#e679365e;transform:translate(-80%,-1%) rotate(-19deg)}
 .eyes {--edge:#ec9bff;--light:#bb46ee85;transform:translate(80%,-1%) rotate(19deg)}
-.ojbk {--edge:#49f5ff;--light:#13caff8c;transform:translateY(-8%)}
+.okkk {--edge:#49f5ff;--light:#13caff8c;transform:translateY(-8%)}
 .display i {position:absolute;top:0%;right:10%;width:6%;aspect-ratio:1;background:var(--yellow);clip-path:polygon(40% 0,60% 0,60% 30%,70% 30%,70% 40%,100% 40%,100% 60%,70% 60%,70% 70%,60% 70%,60% 100%,40% 100%,40% 70%,30% 70%,30% 60%,0 60%,0 40%,30% 40%,30% 30%,40% 30%)}
 .display i:nth-child(3){top:3%;left:18%;width:4%;background:var(--cyan)}
 .display i:last-child{top:74%;right:-2%;width:4%;background:#ffa7fe}
@@ -90,7 +90,7 @@ footer span {font:900 22px var(--mono)}
 @media (hover:hover) {
   .display:hover .king {transform:translate(-88%,-2%) rotate(-22deg)}
   .display:hover .eyes {transform:translate(88%,-2%) rotate(22deg)}
-  .display:hover .ojbk {transform:translateY(-14%)}
+  .display:hover .okkk {transform:translateY(-14%)}
 }
 @media (max-width:960px) {
   main {width:88vw}

@@ -301,7 +301,7 @@
 
   <div class="toast" id="toast">已保存 PNG 卡面！</div>
 
-  <script src="data/species.js?v=8"></script>
+  <script src="data/species.js?v=9"></script>
   <script src="card-fields.js?v=2"></script>
   <script src="card-renderer.js?v=8"></script>
   <script>
@@ -337,8 +337,13 @@
         return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
       }
 
+      // Accept the retired ID in previously shared cards, but only emit the current one.
+      function cardSpeciesId(id) {
+        return String(id).trim().toLowerCase() === 'ojbk' ? 'OKKK' : id;
+      }
+
       function makeDemoPayload(speciesId, withStamp) {
-        const sp = findSpecies(speciesId);
+        const sp = findSpecies(cardSpeciesId(speciesId));
         return {
           [sample]: true,
           speciesId: sp.id,
@@ -411,7 +416,7 @@
       async function renderAll(payload) {
         if (!payload?.[sample]) requireMBAIStats(payload);
         const seq=++renderSequence;
-        const sp=findSpecies(payload.speciesId);
+        const sp=findSpecies(cardSpeciesId(payload.speciesId));
         const [art,frame]=await Promise.all([
           loadOptionalImage(payload.customArt),
           DATA.meta.useCustomFrames ? loadOptionalImage(DATA.themes[sp.theme].frameFile) : null
@@ -429,7 +434,7 @@
           link.download = `MBAI_2026_${safeId}${suffix}.png`;
           link.href = canvas.toDataURL('image/png');
         }
-        currentPayload={...payload, stamps:mbaiStamps(DATA, payload.stamps).map(stamp=>stamp.id)};
+        currentPayload={...payload, speciesId:sp.id, stamps:mbaiStamps(DATA, payload.stamps).map(stamp=>stamp.id)};
         const toggle = document.getElementById('btnToggleStamp');
         toggle.textContent=currentPayload.stamps.includes('ATM-er') ? '移除 ATM-er 印章' : '🏷️ 卡背试盖 ATM-er';
         document.getElementById('loadError').hidden=true;
@@ -466,7 +471,7 @@
         // Try fresh JSON if over HTTP, fallback gracefully to species.js
         if (window.location.protocol.startsWith('http') && !window.__MBAI_INLINE_DATA__) {
           try {
-            const resp = await fetch('data/species.json?v=8');
+            const resp = await fetch('data/species.json?v=9');
             if (resp.ok) DATA = await resp.json();
           } catch (_) {}
         }
@@ -547,6 +552,7 @@
             const raw = input.value.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
             const parsed = JSON.parse(raw);
             parsed.stats = requireMBAIStats(parsed);
+            parsed.speciesId = cardSpeciesId(parsed.speciesId);
             const cardFields = shareableCardFields(parsed);
             const ok = await renderAll({...cardFields, customArt:parsed.customArt,
               inscription:parsed.inscription, nickname:parsed.nickname, sender:parsed.sender});
